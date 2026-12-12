@@ -84,6 +84,18 @@ namespace PathGrid.Tests
             T.Eq("Excluir 1.900 itens de forma definitiva? Isso não pode ser desfeito.", CommandRules.DeleteConfirmText(many), "milhar pt-BR");
         }
 
+        public static void Cmd_DeleteConfirm_PathTooLong_Text()
+        {
+            T.Eq("O caminho de \"a.txt\" é longo demais para a Lixeira do Windows. Excluir de forma definitiva? Isso não pode ser desfeito.",
+                CommandRules.DeleteConfirmText(new List<string> { "a.txt" }, true), "um item");
+            T.Eq("Há itens com o caminho longo demais para a Lixeira do Windows. Excluir 3 itens de forma definitiva? Isso não pode ser desfeito.",
+                CommandRules.DeleteConfirmText(new List<string> { "a", "b", "c" }, true), "três");
+            T.Eq(CommandRules.DeleteConfirmText(new List<string> { "a.txt" }),
+                CommandRules.DeleteConfirmText(new List<string> { "a.txt" }, false), "sem o motivo, um item: a pergunta de sempre");
+            T.Eq(CommandRules.DeleteConfirmText(new List<string> { "a", "b" }),
+                CommandRules.DeleteConfirmText(new List<string> { "a", "b" }, false), "sem o motivo, vários: a pergunta de sempre");
+        }
+
         public static void Cmd_InstantResult_Move()
         {
             T.Eq("Movidos 3 itens.", CommandRules.InstantResult(JobKind.Move, false, 3, 0, 0), "três");

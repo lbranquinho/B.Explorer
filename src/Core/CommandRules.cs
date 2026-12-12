@@ -84,10 +84,24 @@ namespace PathGrid.Core
 
         // ---- textos ----
 
+        const string TextDeleteTail = " de forma definitiva? Isso não pode ser desfeito.";
+        const string TextTooLongOne = " é longo demais para a Lixeira do Windows. Excluir";
+        const string TextTooLongMany = "Há itens com o caminho longo demais para a Lixeira do Windows. ";
+
         public static string DeleteConfirmText(IList<string> names)
         {
-            string what = names.Count == 1 ? "\"" + names[0] + "\"" : Format.Count(names.Count) + " itens";
-            return "Excluir " + what + " de forma definitiva? Isso não pode ser desfeito.";
+            return DeleteConfirmText(names, false);
+        }
+
+        // tooLong: o lugar tem Lixeira, mas o caminho de algum dos itens não cabe nela; a pergunta diz o motivo.
+        public static string DeleteConfirmText(IList<string> names, bool tooLong)
+        {
+            if (names.Count == 1)
+            {
+                string one = "\"" + names[0] + "\"";
+                return tooLong ? "O caminho de " + one + TextTooLongOne + TextDeleteTail : "Excluir " + one + TextDeleteTail;
+            }
+            return (tooLong ? TextTooLongMany : "") + "Excluir " + Format.Count(names.Count) + " itens" + TextDeleteTail;
         }
 
         // Resultado de um trabalho instantâneo (mover no mesmo volume ou excluir para a Lixeira; copiar nunca é). roots:

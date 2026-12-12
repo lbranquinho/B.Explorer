@@ -252,6 +252,41 @@ namespace PathGrid.Tests
             T.True(!RecycleBin.Supported(d + "\\" + new string('a', 200) + "\\" + new string('b', 200)), "caminho longo");
         }
 
+        public static void Recycle_Why_LongPath_IsPathTooLong()
+        {
+            string d = T.TempDir();
+            string no259 = d + "\\" + new string('a', 259 - d.Length - 1);
+            ILocation fs = FsLocation.Instance;
+            T.True(!RecycleBin.TooLong(no259) && RecycleBin.TooLong(no259 + "a"), "o limite é 259");
+            T.True(!RecycleBin.TooLong(null) && !RecycleBin.TooLong(""), "nulo e vazio não são longos");
+            T.Eq(BinRefusal.None, RecycleBin.Why(fs, no259), "259 caracteres ainda cabe");
+            T.Eq(BinRefusal.PathTooLong, RecycleBin.Why(fs, no259 + "a"), "260 caracteres: só o tamanho impede");
+            T.Eq(BinRefusal.NoBin, RecycleBin.Why(fs, @"\\servidor\pasta\a.txt"), "rede: o lugar não tem Lixeira");
+            T.Eq(BinRefusal.NoBin, RecycleBin.Why(fs, @"\\servidor\pasta\" + new string('a', 300)), "rede com caminho longo: o motivo é o lugar");
+            T.Eq(BinRefusal.NoBin, RecycleBin.Why(fs, null), "nulo");
+            T.Eq(BinRefusal.NoBin, RecycleBin.Why(fs, ""), "vazio");
+            T.Eq(BinRefusal.NoBin, RecycleBin.Why(null, no259 + "a"), "sem local");
+            T.Eq(BinRefusal.NoBin, RecycleBin.Why(fs, new string('a', 300)), "sem unidade");
+        }
+
+        public static void Recycle_Why_AnyLocation_AsksTheLocation()
+        {
+            string longo = @"X:\lixo\" + new string('a', 260), curto = @"X:\lixo\a.txt";
+            var m = new MemLocation();
+            m.RecycleMaxPath = 259;
+            T.Eq(BinRefusal.None, RecycleBin.Why(m, curto), "cabe");
+            T.Eq(BinRefusal.PathTooLong, RecycleBin.Why(m, longo), "o lugar tem Lixeira, o caminho não cabe");
+            T.True(RecycleBin.AnyTooLong(m, new List<string> { curto, longo }), "um dos itens é longo");
+            T.True(!RecycleBin.AnyTooLong(m, new List<string> { curto }), "nenhum é longo");
+            T.True(!RecycleBin.AnyTooLong(m, new List<string>()), "lista vazia");
+            T.True(!RecycleBin.AnyTooLong(m, null), "lista nula");
+
+            m.RecycleSupported = false;
+            T.Eq(BinRefusal.NoBin, RecycleBin.Why(m, curto), "sem Lixeira");
+            T.Eq(BinRefusal.NoBin, RecycleBin.Why(m, longo), "sem Lixeira, o tamanho não é o motivo");
+            T.True(!RecycleBin.AnyTooLong(m, new List<string> { curto, longo }), "sem Lixeira, nenhum conta como longo");
+        }
+
         public static void Recycle_Supported_OnlyFixedDriveWithBin()
         {
             string d = T.TempDir();

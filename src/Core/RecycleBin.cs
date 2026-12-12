@@ -8,6 +8,10 @@ using System.Threading;
 
 namespace PathGrid.Core
 {
+    // Por que um item não vai para a Lixeira: None (vai), PathTooLong (o lugar tem Lixeira, mas o caminho passa do
+    // limite do shell) ou NoBin (o lugar não tem Lixeira).
+    public enum BinRefusal { None, PathTooLong, NoBin }
+
     // A Lixeira do Windows. Quem envia é o shell (SHFileOperationW); restaurar é mexer direto no par de arquivos que o
     // Windows guarda em <unidade>:\$Recycle.Bin\<SID>\ para cada item: $R... (o item) e $I... (de onde ele veio).
     public static class RecycleBin
@@ -37,6 +41,38 @@ namespace PathGrid.Core
                 return attrs != Native.INVALID_FILE_ATTRIBUTES && (attrs & Native.FILE_ATTRIBUTE_DIRECTORY) != 0;
             }
             catch (Exception) { return false; }
+        }
+
+        // O caminho passa do limite do shell, tenha o lugar Lixeira ou não.
+        public static bool TooLong(string path)
+        {
+            return path != null && path.Length > MaxPath;
+        }
+
+        // Por que o item não vai para a Lixeira. PathTooLong é só quando o tamanho do caminho é o único impedimento: o
+        // lugar tem Lixeira (a raiz do caminho responde que sim) e o caminho não cabe. Pergunta ao próprio local, então
+        // vale para qualquer um. Nunca lança: na dúvida, o lugar não tem Lixeira.
+        public static BinRefusal Why(ILocation loc, string path)
+        {
+            try
+            {
+                if (loc == null || string.IsNullOrEmpty(path)) return BinRefusal.NoBin;
+                if (loc.CanRecycle(path)) return BinRefusal.None;
+                if (!TooLong(path)) return BinRefusal.NoBin;
+                string root = path;
+                for (string p = PathUtil.Parent(root); p != ""; p = PathUtil.Parent(p)) root = p;
+                return !TooLong(root) && loc.CanRecycle(root) ? BinRefusal.PathTooLong : BinRefusal.NoBin;
+            }
+            catch (Exception) { return BinRefusal.NoBin; }
+        }
+
+        // Algum dos itens só não vai para a Lixeira por causa do tamanho do caminho. Nunca lança.
+        public static bool AnyTooLong(ILocation loc, IList<string> paths)
+        {
+            if (paths == null) return false;
+            foreach (string p in paths)
+                if (TooLong(p) && Why(loc, p) == BinRefusal.PathTooLong) return true;
+            return false;
         }
 
         // Um resultado por caminho, na mesma ordem: o token (caminho do $R), null (apagado sem ir para a Lixeira,

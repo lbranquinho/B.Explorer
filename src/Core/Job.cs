@@ -87,6 +87,7 @@ namespace PathGrid.Core
         const string TextInternal = "Erro interno: ";
         const string TextSameItem = "Origem e destino são o mesmo arquivo.";
         const string TextNoBin = "Este local não tem Lixeira.";
+        const string TextPathTooLongForBin = "O caminho é longo demais para a Lixeira do Windows.";
         const string TextNotBinned = "Não foi possível enviar para a Lixeira.";
         const string TextOldAside = " O arquivo antigo ficou com o nome ";
         const string TextOldLeft = "Movido, mas o arquivo antigo ficou ao lado com o nome ";
@@ -2367,7 +2368,12 @@ namespace PathGrid.Core
                 }
                 if (failure != null) AddError(Placeholder(path), null, failure.Message, IsAccessDenied(failure));
                 else if (item == null) AddError(Placeholder(path), null, Scanner.GoneMessage, false);
-                else AddError(item, null, TextNoBin, false);   // sem Lixeira, nada é apagado: excluir de vez tem de ser pedido
+                else
+                {
+                    // sem Lixeira, nada é apagado: excluir de vez tem de ser pedido. O texto diz se foi só o tamanho do caminho.
+                    bool tooLong = RecycleBin.Why(_spec.Source, path) == BinRefusal.PathTooLong;
+                    AddError(item, null, tooLong ? TextPathTooLongForBin : TextNoBin, false);
+                }
                 SettleRoot(path);
                 Interlocked.Increment(ref _filesDone);
             }

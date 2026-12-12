@@ -627,25 +627,27 @@ namespace PathGrid.UI
             var names = new List<string>();
             foreach (Item it in sel) names.Add(it.Name ?? PathUtil.Name(it.Path));
             ILocation loc = p.Provider;
-            Action permanently = delegate
+            Action<bool> permanently = delegate(bool tooLong)
             {
-                if (RefusedWhileClosing(f) || !Dialogs.Confirm(f, TextNoBinTitle, CommandRules.DeleteConfirmText(names), "Excluir")) return;
+                if (RefusedWhileClosing(f) || !Dialogs.Confirm(f, TextNoBinTitle, CommandRules.DeleteConfirmText(names, tooLong), "Excluir")) return;
                 Start(f, new JobSpec { Kind = JobKind.Delete, Source = loc, SourcePaths = paths, Permanent = true });
             };
-            if (permanent) { permanently(); return; }
+            if (permanent) { permanently(false); return; }   // Shift+Del já é pedido explícito: a pergunta não muda
             _pending++;
             Checking.Add("delete");
             Starter.Shared.Run(delegate
             {
-                bool can = false;
+                bool can = false, tooLong = false;
                 try { can = loc.CanRecycle(paths[0]); }
                 catch (Exception) { }
+                // só muda o texto da pergunta: o lugar tem Lixeira e é o tamanho do caminho que impede
+                if (!can) tooLong = RecycleBin.AnyTooLong(loc, paths);
                 Post(f, delegate
                 {
                     _pending--;
                     Checking.Remove("delete");
                     // sem Lixeira: pergunta como na exclusão definitiva
-                    if (!can) { permanently(); return; }
+                    if (!can) { permanently(tooLong); return; }
                     Start(f, new JobSpec { Kind = JobKind.Delete, Source = loc, SourcePaths = paths, Permanent = false });
                 });
             });

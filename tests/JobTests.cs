@@ -2484,6 +2484,26 @@ namespace PathGrid.Tests
             T.Eq(2, job.Snapshot().FilesDone, "os dois contam como tratados");
         }
 
+        public static void Delete_PathTooLongForBin_NotPermanent_ErrorSaysWhy()
+        {
+            var m = new MemLocation();
+            m.RecycleMaxPath = 259;
+            byte[] a = IoBytes(100, 1);
+            string longo = @"X:\lixo\" + new string('n', 260) + ".txt";
+            m.AddFile(@"X:\lixo\a.txt", a, JobTime);
+            m.AddFile(longo, a, JobTime);
+            Job job = JobRunToEnd(JobDelete(m, false, @"X:\lixo\a.txt", longo));
+
+            T.Eq(JobState.Finished, job.Snapshot().State, "State");
+            IList<ItemError> errors = job.PendingErrors;
+            T.Eq(1, errors.Count, "só o item de caminho longo fica");
+            T.Eq("O caminho é longo demais para a Lixeira do Windows.", errors[0].Message, "o texto diz o motivo");
+            T.Eq(longo, errors[0].Source.Path, "origem do erro");
+            T.True(m.Stat(longo) != null && m.Stat(@"X:\lixo\a.txt") == null, "o longo fica no disco, o outro foi");
+            T.Eq(1, m.RecycledCount, "o que cabe foi para a Lixeira");
+            T.Eq(2, job.Snapshot().FilesDone, "os dois contam como tratados");
+        }
+
         public static void Delete_Recycle_NotDeletedResult_IsError()
         {
             var m = new MemLocation();
