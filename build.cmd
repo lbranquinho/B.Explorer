@@ -1,16 +1,16 @@
 @echo off
-rem PathGrid - compila com o csc.exe do .NET Framework 4.8 que ja vem no Windows.
-rem   build.cmd        compila bin\PathGrid.exe
-rem   build.cmd test   compila e roda bin\PathGridTests.exe
-rem   build.cmd dev    compila bin\PathGridDev.exe (com /define:DEV)
-rem   build.cmd bench  compila bin\PathGridBench.exe
-rem   build.cmd setup  compila bin\PathGrid.exe e o instalador bin\PathGridSetup.exe (com o programa dentro)
+rem B.Explorer - compila com o csc.exe do .NET Framework 4.8 que ja vem no Windows.
+rem   build.cmd        compila bin\B.Explorer.exe
+rem   build.cmd test   compila e roda bin\B.Explorer.Tests.exe
+rem   build.cmd dev    compila bin\B.Explorer.Dev.exe (com /define:DEV)
+rem   build.cmd bench  compila bin\B.Explorer.Bench.exe
+rem   build.cmd setup  compila bin\B.Explorer.exe e o instalador bin\B.Explorer.Setup.exe (com o programa dentro)
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 rem um alvo digitado errado nao pode virar o build padrao sem aviso
 if "%~1"=="" goto :alvo_ok
 for %%A in (test dev bench setup) do if /i "%~1"=="%%A" goto :alvo_ok
-echo ERRO: alvo desconhecido "%~1". Alvos validos: test, dev, bench, setup ^(ou nenhum, para bin\PathGrid.exe^).
+echo ERRO: alvo desconhecido "%~1". Alvos validos: test, dev, bench, setup ^(ou nenhum, para bin\B.Explorer.exe^).
 exit /b 2
 :alvo_ok
 set FW=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319
@@ -28,25 +28,25 @@ if /i "%1"=="bench" goto :bench
 set SETUP=0
 if /i "%1"=="setup" set SETUP=1
 
-"%CSC%" %OPTS% %REFS% /target:winexe /out:bin\PathGrid.exe /win32manifest:app.manifest /win32icon:assets\pathgrid.ico /resource:assets\pathgrid.ico,pathgrid.ico /recurse:src\*.cs
+"%CSC%" %OPTS% %REFS% /target:winexe /out:bin\B.Explorer.exe /win32manifest:app.manifest /win32icon:assets\b-explorer.ico /resource:assets\b-explorer.ico,b-explorer.ico /recurse:src\*.cs
 if errorlevel 1 exit /b 1
-echo OK: bin\PathGrid.exe
+echo OK: bin\B.Explorer.exe
 if "%SETUP%"=="0" exit /b 0
-"%CSC%" %OPTS% %REFS% /target:winexe /out:bin\PathGridSetup.exe /win32manifest:app.manifest /win32icon:assets\pathgrid.ico /resource:bin\PathGrid.exe,PathGrid.exe /recurse:src\Core\*.cs src\App\AssemblyInfo.cs /recurse:tools\setup\*.cs
+"%CSC%" %OPTS% %REFS% /target:winexe /out:bin\B.Explorer.Setup.exe /win32manifest:app.manifest /win32icon:assets\b-explorer.ico /resource:bin\B.Explorer.exe,B.Explorer.exe /recurse:src\Core\*.cs src\App\AssemblyInfo.cs /recurse:tools\setup\*.cs
 if errorlevel 1 exit /b 1
-echo OK: bin\PathGridSetup.exe
+echo OK: bin\B.Explorer.Setup.exe
 exit /b 0
 
 :dev
-"%CSC%" %OPTS% %REFS% /define:DEV /target:winexe /out:bin\PathGridDev.exe /win32manifest:app.manifest /win32icon:assets\pathgrid.ico /resource:assets\pathgrid.ico,pathgrid.ico /recurse:src\*.cs
+"%CSC%" %OPTS% %REFS% /define:DEV /target:winexe /out:bin\B.Explorer.Dev.exe /win32manifest:app.manifest /win32icon:assets\b-explorer.ico /resource:assets\b-explorer.ico,b-explorer.ico /recurse:src\*.cs
 if errorlevel 1 exit /b 1
-echo OK: bin\PathGridDev.exe
+echo OK: bin\B.Explorer.Dev.exe
 exit /b 0
 
 :test
-"%CSC%" %OPTS% %CORE_REFS% /target:exe /out:bin\PathGridTests.exe /win32manifest:app.manifest /recurse:src\Core\*.cs /recurse:tests\*.cs
+"%CSC%" %OPTS% %CORE_REFS% /target:exe /out:bin\B.Explorer.Tests.exe /win32manifest:app.manifest /recurse:src\Core\*.cs /recurse:tests\*.cs
 if errorlevel 1 exit /b 1
-bin\PathGridTests.exe %2 %3 %4
+bin\B.Explorer.Tests.exe %2 %3 %4
 exit /b %errorlevel%
 
 :bench
@@ -54,7 +54,7 @@ if not exist bench\Bench.cs (
   echo ERRO: bench\Bench.cs nao existe ainda ^(chega na Tarefa 15^).
   exit /b 1
 )
-"%CSC%" %OPTS% %CORE_REFS% /target:exe /out:bin\PathGridBench.exe /recurse:src\Core\*.cs /recurse:bench\*.cs
+"%CSC%" %OPTS% %CORE_REFS% /target:exe /out:bin\B.Explorer.Bench.exe /recurse:src\Core\*.cs /recurse:bench\*.cs
 if errorlevel 1 exit /b 1
-echo OK: bin\PathGridBench.exe
+echo OK: bin\B.Explorer.Bench.exe
 exit /b 0

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public enum SortKey { Name, Size, Modified, Type }
 

@@ -1,10 +1,10 @@
 using Microsoft.Win32.SafeHandles;
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace PathGrid.Shell
+namespace B.Explorer.Shell
 {
     // O pedido de aviso de remoção de uma unidade (RegisterDeviceNotification com DBT_DEVTYP_HANDLE). O Windows só
     // pergunta "posso remover?" (DBT_DEVICEQUERYREMOVE) a quem registrou um handle aberto na unidade; por isso um

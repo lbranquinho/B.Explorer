@@ -1,11 +1,11 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     // Envolve outro provedor para falhar ou medir em pontos que o MemLocation não alcança.
     sealed class JobProbe : ILocation, IIdentityDelete

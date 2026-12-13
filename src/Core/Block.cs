@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public sealed class Block
     {

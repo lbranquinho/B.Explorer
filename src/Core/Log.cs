@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Text;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Registro de atividades. Nunca lança: uma cópia não pode falhar porque o registro não pôde ser gravado.
     public static class Log
@@ -11,7 +11,7 @@ namespace PathGrid.Core
 
         public static string FilePath
         {
-            get { return Path.Combine(Settings.Dir, "logs", "pathgrid.log"); }
+            get { return Path.Combine(Settings.Dir, "logs", "b-explorer.log"); }
         }
 
         public static void JobDone(Job j)

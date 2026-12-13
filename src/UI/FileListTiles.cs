@@ -1,5 +1,5 @@
-using PathGrid.Core;
-using PathGrid.Shell;
+using B.Explorer.Core;
+using B.Explorer.Shell;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -7,7 +7,7 @@ using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // Os modos com ícones da lista ("Ícones grandes" e "Ícones médios") e as miniaturas.
     // A lista continua sendo o mesmo controle virtual: só muda de visão (ícones no lugar de detalhes), com cada item

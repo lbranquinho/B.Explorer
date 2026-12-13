@@ -1,10 +1,10 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     static class T
     {
@@ -59,7 +59,7 @@ namespace PathGrid.Tests
 
         public static string TempDir()
         {
-            string p = Path.Combine(Path.GetTempPath(), "PathGridTests_" + Guid.NewGuid().ToString("N"));
+            string p = Path.Combine(Path.GetTempPath(), "B.Explorer.Tests_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(p);
             _temps.Add(p);
             return p;

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public enum DetailsTab { Conflicts, Errors, Summary }
 

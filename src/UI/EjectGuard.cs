@@ -1,11 +1,11 @@
-using PathGrid.Core;
-using PathGrid.Shell;
+using B.Explorer.Core;
+using B.Explorer.Shell;
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // Deixa o Windows ejetar uma unidade removível que tem uma pasta aberta no programa. Para cada unidade em que um
     // painel segura alguma coisa (a aba da frente de cada lado, e uma aba de trás que esteja listando ou buscando) há um

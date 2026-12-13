@@ -1,10 +1,10 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // A barra lateral: pastas do usuário e favoritos em cima, unidades (com o espaço usado) e, por último, os aparelhos
     // (celulares e câmeras ligados por cabo). Um clique leva o

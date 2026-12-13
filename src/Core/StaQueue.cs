@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Roda as ações uma de cada vez, na ordem em que foram postadas, numa thread STA de trabalho (a área de
     // transferência pede STA). Uma ação que passa de timeoutMs é abandonada: timedOut é chamado (numa thread do

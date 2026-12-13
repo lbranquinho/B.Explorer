@@ -1,13 +1,13 @@
 using System;
 using System.IO;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
-    // O que a caixa "Abrir pastas com o PathGrid" das opções mostra.
+    // O que a caixa "Abrir pastas com o B.Explorer" das opções mostra.
     public sealed class DefaultOptionState
     {
         public bool Installed;   // o executável roda de dentro da pasta de instalação
-        public bool On;          // o PathGrid é hoje o programa que abre pastas
+        public bool On;          // o B.Explorer é hoje o programa que abre pastas
         public bool Enabled;     // a caixa aceita clique
         public string Note;      // o texto embaixo dela
     }
@@ -16,10 +16,10 @@ namespace PathGrid.Core
     // linha de comando. Sem interface; os testes usam um DefaultPlace e um InstallPlace próprios.
     public static class DefaultOption
     {
-        public const string Label = "Abrir pastas com o PathGrid";
-        public const string TextUndo = "Para voltar atrás: desmarque esta caixa, ou rode PathGrid.exe /restore.";
-        public const string TextNotInstalled = "Disponível só com o PathGrid instalado: este executável não está na pasta de instalação.";
-        public const string TextOnElsewhere = "Ligado por uma cópia do PathGrid que não é a instalada. Dá para desligar aqui; para ligar, instale o PathGrid.";
+        public const string Label = "Abrir pastas com o B.Explorer";
+        public const string TextUndo = "Para voltar atrás: desmarque esta caixa, ou rode B.Explorer.exe /restore.";
+        public const string TextNotInstalled = "Disponível só com o B.Explorer instalado: este executável não está na pasta de instalação.";
+        public const string TextOnElsewhere = "Ligado por uma cópia do B.Explorer que não é a instalada. Dá para desligar aqui; para ligar, instale o B.Explorer.";
         public const string TextFailed = "Não foi possível alterar o padrão: ";
 
         // true: o executável está na pasta de instalação (não numa subpasta nem numa cópia em outro lugar).

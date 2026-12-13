@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // Base dos controles desenhados à mão.
     public class PControl : Control, IThemed

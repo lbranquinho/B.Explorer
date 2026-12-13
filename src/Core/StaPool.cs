@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Um grupo pequeno de threads STA próprias, para o trabalho que pede COM do shell (miniaturas e ícones): o shell
     // espera STA, e as threads do pool do .NET são MTA. Um grupo serve o programa inteiro.

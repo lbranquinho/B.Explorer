@@ -1,6 +1,6 @@
 using System;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     [Flags]
     public enum ItemFlags { None = 0, Directory = 1, Hidden = 2, System = 4, ReadOnly = 8, CloudOnly = 16, DirLink = 32 }

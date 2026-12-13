@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public enum RootKind { Fixed, Removable, Network, UserFolder, Favorite, Device }
 

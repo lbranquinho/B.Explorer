@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Consulta que nunca resolve na thread de quem pergunta: o que não se sabe entra na fila (uma vez) e outra thread
     // resolve e devolve por Put. Sem trava própria: o dono chama tudo sob o seu cadeado.

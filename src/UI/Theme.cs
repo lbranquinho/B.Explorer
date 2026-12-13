@@ -1,4 +1,4 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     public sealed class Palette
     {
@@ -487,7 +487,7 @@ namespace PathGrid.UI
 
         static System.Drawing.Icon _appIcon;
 
-        // Ícone do programa, lido do pathgrid.ico embutido no exe com todos os tamanhos.
+        // Ícone do programa, lido do b-explorer.ico embutido no exe com todos os tamanhos.
         public static System.Drawing.Icon AppIcon
         {
             get
@@ -495,7 +495,7 @@ namespace PathGrid.UI
                 if (_appIcon != null) return _appIcon;
                 try
                 {
-                    using (var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("pathgrid.ico"))
+                    using (var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("b-explorer.ico"))
                         if (s != null) _appIcon = new System.Drawing.Icon(s, SystemInformation.IconSize);
                 }
                 catch (Exception) { }

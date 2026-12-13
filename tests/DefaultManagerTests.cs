@@ -1,17 +1,17 @@
 using Microsoft.Win32;
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     public static partial class Cases
     {
         static DefaultPlace DmPlace(out string root)
         {
-            root = @"Software\PathGrid-Tests\" + Guid.NewGuid().ToString("N");
+            root = @"Software\B.Explorer-Tests\" + Guid.NewGuid().ToString("N");
             string dir = Path.Combine(T.TempDir(), "padrao");
             return new DefaultPlace { ClassesKey = root + @"\Classes", BackupFile = Path.Combine(dir, "padrao-anterior.json"), RescueFile = Path.Combine(dir, "restaurar-padrao.reg") };
         }
@@ -58,7 +58,7 @@ namespace PathGrid.Tests
                 string before = DmDump(root);
 
                 T.True(!DefaultManager.IsOn(p), "antes: desligado");
-                string exe = @"C:\Programas\PathGrid\PathGrid.exe";
+                string exe = @"C:\Programas\B.Explorer\B.Explorer.exe";
                 DefaultManager.TurnOn(p, exe);
                 T.True(DefaultManager.IsOn(p) && DefaultManager.PointsTo(p, exe), "ligado e apontando para o programa");
                 using (RegistryKey k = Registry.CurrentUser.OpenSubKey(p.ClassesKey + @"\Directory\shell\open\command"))
@@ -88,13 +88,13 @@ namespace PathGrid.Tests
             {
                 using (RegistryKey k = Registry.CurrentUser.CreateSubKey(p.ClassesKey + @"\Drive\shell\open\command")) k.SetValue("", "original");
                 string before = DmDump(root);
-                DefaultManager.TurnOn(p, @"C:\a\PathGrid.exe");
-                DefaultManager.TurnOn(p, @"C:\a\PathGrid.exe");
-                DefaultManager.Refresh(p, @"D:\b\PathGrid.exe");
-                T.True(DefaultManager.PointsTo(p, @"D:\b\PathGrid.exe") && !DefaultManager.PointsTo(p, @"C:\a\PathGrid.exe"), "passou a apontar para a pasta nova");
+                DefaultManager.TurnOn(p, @"C:\a\B.Explorer.exe");
+                DefaultManager.TurnOn(p, @"C:\a\B.Explorer.exe");
+                DefaultManager.Refresh(p, @"D:\b\B.Explorer.exe");
+                T.True(DefaultManager.PointsTo(p, @"D:\b\B.Explorer.exe") && !DefaultManager.PointsTo(p, @"C:\a\B.Explorer.exe"), "passou a apontar para a pasta nova");
                 DefaultManager.TurnOff(p);
                 T.Eq(before, DmDump(root), "voltou ao original, não ao primeiro ligado");
-                DefaultManager.Refresh(p, @"D:\b\PathGrid.exe");
+                DefaultManager.Refresh(p, @"D:\b\B.Explorer.exe");
                 T.Eq(before, DmDump(root), "desligado, conferir no início não grava nada");
             }
             finally { Registry.CurrentUser.DeleteSubKeyTree(root, false); }
@@ -106,12 +106,12 @@ namespace PathGrid.Tests
             string root; DefaultPlace p = DmPlace(out root);
             try
             {
-                DefaultManager.TurnOn(p, @"C:\a\PathGrid.exe");
+                DefaultManager.TurnOn(p, @"C:\a\B.Explorer.exe");
                 using (RegistryKey k = Registry.CurrentUser.CreateSubKey(p.ClassesKey + @"\Folder\shell\alheia")) k.SetValue("", "x");
                 DefaultManager.TurnOff(p);
                 string now = DmDump(root);
                 T.True(now.Contains(@"\Folder\shell\alheia :: "), "a chave do outro programa ficou");
-                T.True(!now.Contains("PathGrid.exe") && !now.Contains(@"\Directory") && !now.Contains(@"\Folder\shell\open"), "nada nosso sobrou: " + now);
+                T.True(!now.Contains("B.Explorer.exe") && !now.Contains(@"\Directory") && !now.Contains(@"\Folder\shell\open"), "nada nosso sobrou: " + now);
             }
             finally { Registry.CurrentUser.DeleteSubKeyTree(root, false); }
         }

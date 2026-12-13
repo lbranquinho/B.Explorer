@@ -1,4 +1,4 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -6,7 +6,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
-namespace PathGrid.Shell
+namespace B.Explorer.Shell
 {
     // As imagens dos modos com ícones, pedidas ao Windows. Nada daqui roda na thread da interface, nem no pool do
     // .NET: o shell pede COM em STA, e o trabalho roda nas threads STA de Pool (miniaturas) e de TypePool (ícones).

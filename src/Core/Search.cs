@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // O que se procura no nome. Sem * nem ?, o nome tem de conter o texto; com um deles, o nome inteiro tem de casar com
     // o molde (* vale por qualquer trecho, ? por um caractere). Nos dois modos, sem diferenciar maiúsculas nem acentos.

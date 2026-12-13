@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Os favoritos (a lista "favorites" das configurações), na ordem em que foram acrescentados. Sem disco e sem
     // interface: quem chama guarda a lista e grava a nova que estas regras devolvem.

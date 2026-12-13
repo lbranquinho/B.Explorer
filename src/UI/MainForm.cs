@@ -1,11 +1,11 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     public sealed class MainForm : Form
     {
@@ -44,9 +44,9 @@ namespace PathGrid.UI
         public MainForm()
         {
             Starter.Init();   // as threads dos lançadores nascem aqui, não no primeiro pedido
-            Starter.Serial.Run(delegate { PathGrid.Shell.Icons.Warm(); });   // a thread dos ícones, antes da primeira pintura
+            Starter.Serial.Run(delegate { B.Explorer.Shell.Icons.Warm(); });   // a thread dos ícones, antes da primeira pintura
             UiTrace.BindToThisThread();   // as etapas medidas são só as da thread da interface
-            Text = "PathGrid";
+            Text = "B.Explorer";
             Font = Theme.F(9.5f);
             AutoScaleMode = AutoScaleMode.None;
             KeyPreview = true;
@@ -263,14 +263,14 @@ namespace PathGrid.UI
             var menu = NewMenu();
             FileList list = Active.List;
             bool can = Active.CurrentPath.Length > 0;   // "Este Computador" tem ordem fixa
-            PathGrid.Core.SortKey key = list.CurrentKey;
+            B.Explorer.Core.SortKey key = list.CurrentKey;
             bool asc = list.CurrentAscending;
             // nos resultados de busca a quarta coluna é a pasta do item
             var names = new[] { "Nome", "Tamanho", "Data de modificação", Active.InSearch ? SearchRules.TextColumnFolder : "Tipo" };
-            var keys = new[] { PathGrid.Core.SortKey.Name, PathGrid.Core.SortKey.Size, PathGrid.Core.SortKey.Modified, PathGrid.Core.SortKey.Type };
+            var keys = new[] { B.Explorer.Core.SortKey.Name, B.Explorer.Core.SortKey.Size, B.Explorer.Core.SortKey.Modified, B.Explorer.Core.SortKey.Type };
             for (int i = 0; i < keys.Length; i++)
             {
-                PathGrid.Core.SortKey k = keys[i];
+                B.Explorer.Core.SortKey k = keys[i];
                 MenuItem(menu, Dot(can && k == key, names[i]), can, delegate { Command(delegate { list.SortBy(k, asc); }); });
             }
             menu.Items.Add(new ToolStripSeparator());

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Uma raiz do trabalho: um item da origem e o caminho exato que ele terá no destino.
     sealed class ScanRoot

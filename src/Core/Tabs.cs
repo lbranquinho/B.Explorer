@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // O que se guarda de uma aba para abri-la de novo: a pasta, a ordem da lista, o modo de exibição e o item que tinha o
     // foco.

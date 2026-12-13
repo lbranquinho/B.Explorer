@@ -1,11 +1,11 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // Barra de endereço do painel: voltar, avançar e subir; a trilha clicável ("Este Computador › C: › Windows"); o selo
     // da velocidade USB. Ctrl+L ou clique na área vazia troca a trilha por uma caixa de texto com sugestões de subpastas.

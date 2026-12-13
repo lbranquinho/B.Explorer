@@ -1,4 +1,4 @@
-# PathGrid — design
+# B.Explorer — design
 
 Data: 2026-12-09 · Dono: Leandro · Estado: aprovado pelo Leandro em 2026-12-09
 
@@ -94,7 +94,7 @@ Três modelos foram mostrados (arquivo `.superpowers/brainstorm/276-1796831765/c
 ## 6. A janela (layout A)
 
 ```
-┌ PathGrid ─────────────────────────────────────────────────── ─ ☐ ✕ ┐
+┌ B.Explorer ─────────────────────────────────────────────────── ─ ☐ ✕ ┐
 │ [Copiar → F5] [Mover → F6] [Renomear F2] [Nova pasta] [Excluir]  🔍     │
 ├───────────────────────────────────┬─────────────────────────────────────┤
 │ ← → ↑  📱 iPhone › DCIM › 202601_a │ ← → ↑  C: › OneDrive › Fotos › iPh…│
@@ -171,7 +171,7 @@ Motivo: as fases 3 e 4 entram sem reescrever painel nem motor, e os testes usam 
 - Renomear no lugar com `F2` (a extensão fica fora da seleção inicial). Nova pasta com `F7` ou `Ctrl+Shift+N`.
 - Excluir: `Del` manda para a Lixeira; `Shift+Del` apaga de vez, com confirmação. Exclusões grandes entram na fila como trabalhos, sem travar.
 - `Ctrl+C`, `Ctrl+X`, `Ctrl+V` compatíveis com o Explorer nos dois sentidos (formato de lista de arquivos mais o efeito preferido copiar/mover).
-- Arrastar e soltar entre os painéis e com outros programas. Regra igual à do Explorer: mesmo volume move, volumes diferentes copia; `Ctrl` força copiar, `Shift` força mover. O que é solto dentro do PathGrid passa pelo motor próprio.
+- Arrastar e soltar entre os painéis e com outros programas. Regra igual à do Explorer: mesmo volume move, volumes diferentes copia; `Ctrl` força copiar, `Shift` força mover. O que é solto dentro do B.Explorer passa pelo motor próprio.
 
 ### 8.3 Motor de cópia
 
@@ -213,7 +213,7 @@ O usuário pode reordenar, pausar, retomar, cancelar e forçar "iniciar agora me
 
 **Conferir a cópia. [L] pediu / [C] a forma.** Opção por trabalho, desligada por padrão, com padrão configurável. O resumo (xxHash64, implementado no projeto) é calculado sobre os dados lidos da origem durante a cópia, sem reler a origem. Depois de gravar e descarregar, o destino é relido sem cache e comparado. Se não conferir: erro "não confere", temporário apagado, origem preservada mesmo em mover.
 
-**Relatório. [C]** Cada trabalho guarda resumo (copiados, iguais, conflitos, erros, velocidade média, tempo) visível na fila até ser dispensado, e uma linha num registro em `%AppData%\PathGrid\logs`.
+**Relatório. [C]** Cada trabalho guarda resumo (copiados, iguais, conflitos, erros, velocidade média, tempo) visível na fila até ser dispensado, e uma linha num registro em `%AppData%\B.Explorer\logs`.
 
 **Velocidade e conexão. [C]** MB/s atual (média móvel de alguns segundos) e média. Para dispositivos USB, o selo mostra a velocidade negociada de verdade, lida do hub USB (Apêndice A, técnica já validada nesta máquina).
 
@@ -223,15 +223,15 @@ O usuário pode reordenar, pausar, retomar, cancelar e forçar "iniciar agora me
 
 ### 8.4 Instalação, padrão, administrador (fase 2)
 
-**Instalador. [L] pediu instalável / [C] a forma.** Um único arquivo de instalação, feito com o mesmo `csc.exe`. Instala por usuário, sem pedir administrador, em `%LocalAppData%\Programs\PathGrid`. Cria atalho no menu Iniciar e entrada em "Aplicativos instalados" com Desinstalar. Rodar um instalador mais novo atualiza por cima, fechando a instância aberta. Configurações em `%AppData%\PathGrid\settings.json`.
+**Instalador. [L] pediu instalável / [C] a forma.** Um único arquivo de instalação, feito com o mesmo `csc.exe`. Instala por usuário, sem pedir administrador, em `%LocalAppData%\Programs\B.Explorer`. Cria atalho no menu Iniciar e entrada em "Aplicativos instalados" com Desinstalar. Rodar um instalador mais novo atualiza por cima, fechando a instância aberta. Configurações em `%AppData%\B.Explorer\settings.json`.
 
 **Desinstalar. [C]** Nesta ordem: desfaz o registro de padrão, remove o início automático, apaga arquivos, atalhos e a entrada de desinstalação. Pergunta se mantém as configurações.
 
 **Gerenciador padrão. [L] pediu / [C] a forma.** Uma chave liga/desliga nas opções.
-- Efeito ao ligar: abrir pastas por duplo clique, `Win+E` e "abrir pasta" da maioria dos programas passam a abrir o PathGrid.
+- Efeito ao ligar: abrir pastas por duplo clique, `Win+E` e "abrir pasta" da maioria dos programas passam a abrir o B.Explorer.
 - Grava só em `HKCU\Software\Classes` (lista no Apêndice B). Antes de gravar, salva o estado anterior dessas chaves; desligar restaura esse estado exatamente.
 - Endereços que não são pastas do sistema de arquivos (Lixeira, Rede, `shell:`, `::{GUID}`, `search-ms:`) são repassados ao `explorer.exe`.
-- Resgate: `PathGrid.exe /restore` desfaz o registro mesmo sem abrir a janela, e um arquivo `.reg` de resgate fica salvo em `%AppData%\PathGrid\`.
+- Resgate: `B.Explorer.exe /restore` desfaz o registro mesmo sem abrir a janela, e um arquivo `.reg` de resgate fica salvo em `%AppData%\B.Explorer\`.
 - A cada início, o programa confere se o registro aponta para o executável atual.
 - Limites que não mudam: janelas de Abrir/Salvar dos outros programas, barra de tarefas, e programas que chamam o Explorer diretamente.
 
@@ -318,7 +318,7 @@ Se uma meta de velocidade não for atingida, o construtor relata o número obtid
 
 ## 11. Testes **[C]**
 
-- `build.cmd test` gera `PathGridTests.exe`, um executável de console próprio, no padrão do BranksOptimizer.
+- `build.cmd test` gera `B.Explorer.Tests.exe`, um executável de console próprio, no padrão do BranksOptimizer.
 - O Core é escrito com teste primeiro: regra de dispositivos exclusivos e compartilhados na fila, operações instantâneas fora da fila, regras de conflito, segurança do mover, arquivo temporário, falha de conferência (com provedor falso que corrompe), desfazer de cada tipo de operação (incluindo itens alterados depois e destino sem Lixeira), caminhos (longos, Unicode, ponto ou espaço no fim), regras de renomear em lote, comparação de pastas.
 - Testes de integração em pastas temporárias reais.
 - `build.cmd bench` monta conjuntos de arquivos e mede M1, M3 e M4 contra as referências.
@@ -342,7 +342,7 @@ Se uma meta de velocidade não for atingida, o construtor relata o número obtid
 ## 13. Estrutura do projeto **[C]**
 
 ```
-PathGrid\
+B.Explorer\
   build.cmd        alvos: padrão, test, dev, bench, setup
   app.manifest     asInvoker, dpiAware, longPathAware
   src\Core\  src\Shell\  src\UI\  src\App\
@@ -395,5 +395,5 @@ Relatadas pela comunidade (projeto Files, relato 16251) e por guias; não há do
 - Média geral: 15 MB/s.
 - O aparelho é um iPhone 16 Pro ou Pro Max (USB 3 de até 10 Gb/s); o cabo era USB 2. Um cabo de 10 Gb/s foi indicado.
 - Portas USB-C do PC: frontal de 10 Gb/s, traseira de 20 Gb/s.
-- Curiosidade observada: o Explorer cria cada arquivo com um tamanho provisório de cerca de 63,6 GB e depois corrige. O PathGrid não faz isso.
+- Curiosidade observada: o Explorer cria cada arquivo com um tamanho provisório de cerca de 63,6 GB e depois corrige. O B.Explorer não faz isso.
 - Presença de arquivos `.AAE` e `.HEIC` no destino indica que o iPhone está em "Manter Originais", sem conversão durante a cópia.

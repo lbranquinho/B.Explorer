@@ -1,11 +1,11 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     // Um celular de mentira, na memória, atrás da mesma interface que o WPD de verdade atende. Os objetos têm
     // identificador e nome como no aparelho: o nome pode repetir na mesma pasta e ter caracteres que o Windows proíbe.

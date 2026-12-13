@@ -5,7 +5,7 @@ using System.IO;
 using System.Text;
 using System.Web.Script.Serialization;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Configurações salvas em settings.json. Nunca lança para quem chama: arquivo ausente ou danificado = padrões.
     public static class Settings
@@ -17,14 +17,14 @@ namespace PathGrid.Core
         // (gravar trocaria os favoritos e o resto do arquivo bom por essas poucas chaves).
         static bool _loadFailed;
 
-        // Padrão %AppData%\PathGrid; os testes trocam. Trocar descarta o que está na memória.
+        // Padrão %AppData%\B.Explorer; os testes trocam. Trocar descarta o que está na memória.
         public static string Dir
         {
             get
             {
                 string d = _dir;
                 if (d != null) return d;
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PathGrid");
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "B.Explorer");
             }
             set
             {

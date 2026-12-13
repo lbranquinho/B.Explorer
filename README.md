@@ -1,4 +1,4 @@
-# PathGrid
+# B.Explorer
 
 Gerenciador de arquivos para Windows com dois painéis e uma fila de cópia própria. A cópia é tudo ou nada (grava num
 temporário e só então dá o nome final), pode conferir o que gravou, pausa, continua, espera um pen drive voltar e
@@ -12,21 +12,21 @@ Feito em C# 5 para o .NET Framework 4.8, que já vem no Windows 10 e 11. Não pr
 
 ## Instalar
 
-`PathGridSetup.exe` é um arquivo só, com o programa dentro. Instala para o usuário atual, sem pedir senha de
-administrador, em `%LocalAppData%\Programs\PathGrid`; cria o atalho no menu Iniciar e a entrada em Configurações >
+`B.Explorer.Setup.exe` é um arquivo só, com o programa dentro. Instala para o usuário atual, sem pedir senha de
+administrador, em `%LocalAppData%\Programs\B.Explorer`; cria o atalho no menu Iniciar e a entrada em Configurações >
 Aplicativos instalados.
 
-- **Atualizar:** rodar um instalador mais novo por cima. Se o PathGrid estiver aberto, o instalador pede que ele feche
+- **Atualizar:** rodar um instalador mais novo por cima. Se o B.Explorer estiver aberto, o instalador pede que ele feche
   (pelo canal do próprio programa; numa versão antiga, como o X da janela) e espera até 15 s; com cópia em andamento o programa pergunta antes, e nada é encerrado à força.
-- **Desinstalar:** por Aplicativos instalados, ou `PathGrid.exe /uninstall`. Pergunta se mantém as configurações. Um
+- **Desinstalar:** por Aplicativos instalados, ou `B.Explorer.exe /uninstall`. Pergunta se mantém as configurações. Um
   arquivo que o dono tenha posto na pasta do programa não é apagado.
-- **Sem janelas:** `PathGridSetup.exe /quiet` e `PathGrid.exe /uninstall /quiet` (mantém as configurações); o código de
+- **Sem janelas:** `B.Explorer.Setup.exe /quiet` e `B.Explorer.exe /uninstall /quiet` (mantém as configurações); o código de
   saída 0 quer dizer que deu certo.
 - O instalador não é assinado: o Windows pode mostrar o aviso do SmartScreen ao abrir um arquivo baixado.
 
 ## Um processo só
 
-Abrir o PathGrid com ele já aberto não cria outra janela: a que existe vem para a frente. `PathGrid.exe C:\Pasta` faz o
+Abrir o B.Explorer com ele já aberto não cria outra janela: a que existe vem para a frente. `B.Explorer.exe C:\Pasta` faz o
 painel ativo dela ir para a pasta (de um arquivo, para a pasta dele). A versão `dev` não segue essa regra.
 
 ## Fechar com cópias rodando (segundo plano)
@@ -34,9 +34,9 @@ painel ativo dela ir para a pasta (de um arquivo, para a pasta dele). A versão 
 Fechar a janela com cópia ou mover em andamento pergunta o que fazer: cancelar e sair, continuar copiando, ou
 **Continuar em segundo plano**.
 
-- Em segundo plano a janela some e o ícone do PathGrid aparece na área de notificação, com o andamento no texto dele
-  (por exemplo `PathGrid: 42% (2 trabalhos)`).
-- Um clique no ícone, ou abrir o PathGrid de novo, traz a mesma janela de volta; não abre outra.
+- Em segundo plano a janela some e o ícone do B.Explorer aparece na área de notificação, com o andamento no texto dele
+  (por exemplo `B.Explorer: 42% (2 trabalhos)`).
+- Um clique no ícone, ou abrir o B.Explorer de novo, traz a mesma janela de volta; não abre outra.
 - Quando tudo termina com a janela ainda oculta, um balão avisa e o programa sai alguns segundos depois.
 - Se sobrar conflito ou erro a decidir, o programa não sai: o balão avisa e o ícone fica esperando o clique. O mesmo
   balão aparece se um trabalho pausar sozinho (disco cheio).
@@ -48,7 +48,7 @@ Fechar a janela com cópia ou mover em andamento pergunta o que fazer: cancelar 
 Quando um item falha com acesso negado, a aba Erros da janela de detalhes do trabalho tem, além de **Tentar de novo**,
 o botão **Repetir como administrador**.
 
-- O PathGrid inicia uma cópia dele mesmo com permissão de administrador (o Windows mostra a pergunta de sempre, o
+- O B.Explorer inicia uma cópia dele mesmo com permissão de administrador (o Windows mostra a pergunta de sempre, o
   UAC), só para refazer os itens que falharam com acesso negado; ela termina e sai. Não fica serviço nem tarefa
   agendada.
 - O pedido vai num arquivo temporário que descreve só aquele trabalho (origem, destino e operação de cada item), e o
@@ -63,27 +63,27 @@ o botão **Repetir como administrador**.
 
 ## Ser o programa que abre pastas
 
-Com o PathGrid instalado: **Mais comandos (…) > Opções... > Abrir pastas com o PathGrid**. A caixa liga e desliga na
+Com o B.Explorer instalado: **Mais comandos (…) > Opções... > Abrir pastas com o B.Explorer**. A caixa liga e desliga na
 hora. Num executável que não está na pasta de instalação ela aparece desligada, com o motivo (mas ainda deixa desligar
-o que uma cópia solta tenha ligado). Para voltar atrás: desmarcar a caixa, ou `PathGrid.exe /restore`.
+o que uma cópia solta tenha ligado). Para voltar atrás: desmarcar a caixa, ou `B.Explorer.exe /restore`.
 
 Pela linha de comando é a mesma troca:
 
 ```
-PathGrid.exe /default:on     liga
-PathGrid.exe /default:off    desliga
-PathGrid.exe /restore        o resgate: o mesmo que desligar
+B.Explorer.exe /default:on     liga
+B.Explorer.exe /default:off    desliga
+B.Explorer.exe /restore        o resgate: o mesmo que desligar
 ```
 
 - Grava só em `HKCU\Software\Classes` (abrir de `Folder`, `Directory` e `Drive`, explorar de `Folder`, e o `Win+E`).
-  Antes de gravar guarda o estado anterior em `%APPDATA%\PathGrid\padrao-anterior.json` e um
+  Antes de gravar guarda o estado anterior em `%APPDATA%\B.Explorer\padrao-anterior.json` e um
   `restaurar-padrao.reg` ao lado, que desfaz tudo com dois cliques mesmo sem o programa.
 - Desligar devolve o registro exatamente ao que era: conferido comparando a exportação de `HKCU\Software\Classes`
   antes de ligar e depois de desligar (idênticas).
 - Desinstalar desliga antes de apagar os arquivos.
 - Endereços que não são pastas do disco (Lixeira, Rede, `shell:`, `::{GUID}`) são repassados ao Explorer.
 - **Não conferido ao vivo:** o que o Windows faz de fato com essas chaves nesta versão (duplo clique numa pasta da área
-  de trabalho, `Win+E`, "abrir pasta" de outros programas) e se o repasse ao Explorer não volta para o PathGrid. As
+  de trabalho, `Win+E`, "abrir pasta" de outros programas) e se o repasse ao Explorer não volta para o B.Explorer. As
   chaves vêm de relatos da comunidade, não de documento da Microsoft.
 - Limites que não mudam: janelas de Abrir/Salvar dos outros programas, barra de tarefas e programas que chamam o
   Explorer diretamente.
@@ -242,12 +242,12 @@ fica acima da barra de endereço e só aparece com duas ou mais; **Nova aba** ta
 ## Ejetar uma unidade com pasta aberta
 
 Com uma pasta de um pen drive ou SSD USB aberta, o **Ejetar** do Windows funciona: quando o Windows pergunta se pode
-remover a unidade, o PathGrid solta o que segura nela (o acompanhamento da pasta, a listagem, a busca e as miniaturas
+remover a unidade, o B.Explorer solta o que segura nela (o acompanhamento da pasta, a listagem, a busca e as miniaturas
 em andamento), nas abas dos dois painéis, e responde que sim.
 
 - Removida a unidade, as abas que estavam nela vão para **Este Computador** e a linha de estado avisa.
 - Se a remoção falhar (outro programa segura a unidade), as pastas são relidas e voltam a ser acompanhadas.
-- Com um trabalho da fila (na fila, rodando ou pausado) nessa unidade, o PathGrid **recusa** a remoção e a linha de
+- Com um trabalho da fila (na fila, rodando ou pausado) nessa unidade, o B.Explorer **recusa** a remoção e a linha de
   estado diz qual trabalho: uma cópia nunca é interrompida sem aviso.
 - Limites: vale para unidades com letra (removíveis e discos fixos, menos a do Windows); renomear, nova pasta e
   desfazer em andamento não entram na conta da recusa.
@@ -276,7 +276,7 @@ nenhum arquivo pela metade fica no destino.
 1. Ligue o iPhone por cabo e **desbloqueie a tela**.
 2. No aviso do iPhone, toque em **Confiar** ("Confiar neste computador?") e digite o código. Sem isso o aparelho
    aparece, mas vazio.
-3. No PathGrid, abra **Este Computador** (ou a seção Aparelhos): deve aparecer "Apple iPhone". Entre em
+3. No B.Explorer, abra **Este Computador** (ou a seção Aparelhos): deve aparecer "Apple iPhone". Entre em
    `Internal Storage\DCIM` e nas pastas de fotos.
 4. Selecione algumas fotos e um vídeo grande e copie para uma pasta do computador (F5). Confira tamanhos e datas.
 5. Tire o cabo no meio de uma cópia grande: a cópia deve terminar com "O aparelho foi desconectado." e a pasta de
@@ -317,27 +317,27 @@ medida repetida 5 vezes, na versão `dev`.
 Na pasta do projeto, no Prompt de Comando ou no PowerShell:
 
 ```
-cmd /c .\build.cmd          bin\PathGrid.exe
-cmd /c .\build.cmd test     compila e roda os testes automáticos (bin\PathGridTests.exe)
-cmd /c .\build.cmd dev      bin\PathGridDev.exe, com o condutor de teste e o vigia da interface
-cmd /c .\build.cmd bench    bin\PathGridBench.exe, o medidor de velocidade de cópia
-cmd /c .\build.cmd setup    bin\PathGrid.exe e o instalador bin\PathGridSetup.exe
+cmd /c .\build.cmd          bin\B.Explorer.exe
+cmd /c .\build.cmd test     compila e roda os testes automáticos (bin\B.Explorer.Tests.exe)
+cmd /c .\build.cmd dev      bin\B.Explorer.Dev.exe, com o condutor de teste e o vigia da interface
+cmd /c .\build.cmd bench    bin\B.Explorer.Bench.exe, o medidor de velocidade de cópia
+cmd /c .\build.cmd setup    bin\B.Explorer.exe e o instalador bin\B.Explorer.Setup.exe
 ```
 
-As configurações ficam em `%APPDATA%\PathGrid` (`settings.json` e `logs\`). A versão `dev` usa `bin\dev-settings`.
+As configurações ficam em `%APPDATA%\B.Explorer` (`settings.json` e `logs\`). A versão `dev` usa `bin\dev-settings`.
 
 ## Testar
 
-- **Automáticos:** `cmd /c .\build.cmd test` termina com `ALL PASS (n)`. Para rodar só alguns: `.\bin\PathGridTests.exe Nome1 Nome2`.
-- **Condutor de teste:** `.\bin\PathGridDev.exe` aceita `/left=`, `/right=`, `/select=`, `/do=...`, `/shot=`, `/theme=`
+- **Automáticos:** `cmd /c .\build.cmd test` termina com `ALL PASS (n)`. Para rodar só alguns: `.\bin\B.Explorer.Tests.exe Nome1 Nome2`.
+- **Condutor de teste:** `.\bin\B.Explorer.Dev.exe` aceita `/left=`, `/right=`, `/select=`, `/do=...`, `/shot=`, `/theme=`
   e `/exit` para dirigir a janela e tirar fotos sem mouse nem teclado (`src\App\DevDriver.cs`).
 - **À mão:** o roteiro está em `docs\TESTES-FASE1.md`.
 - **Metas medidas:** `docs\METAS-FASE1.md`.
 
 ## Onde estão o desenho e o plano
 
-- Desenho: `docs\superpowers\specs\2026-12-09-pathgrid-design.md`
-- Plano da fase 1: `docs\superpowers\plans\2026-12-09-pathgrid-fase1.md`
+- Desenho: `docs\superpowers\specs\2026-12-09-b-explorer-design.md`
+- Plano da fase 1: `docs\superpowers\plans\2026-12-09-b-explorer-fase1.md`
 
 ## O que ainda não tem
 

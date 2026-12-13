@@ -1,10 +1,10 @@
 using Microsoft.Win32;
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     public static partial class Cases
     {
@@ -14,9 +14,9 @@ namespace PathGrid.Tests
             root = Path.Combine(T.TempDir(), "inst");
             return new InstallPlace
             {
-                Dir = Path.Combine(root, "Programs", "PathGrid"),
+                Dir = Path.Combine(root, "Programs", "B.Explorer"),
                 StartMenuDir = Path.Combine(root, "Menu"),
-                UninstallKey = @"Software\PathGrid-Tests\" + Guid.NewGuid().ToString("N")
+                UninstallKey = @"Software\B.Explorer-Tests\" + Guid.NewGuid().ToString("N")
             };
         }
 
@@ -36,7 +36,7 @@ namespace PathGrid.Tests
                 T.Eq("1.2.3.4", Installer.InstalledVersion(p), "a versão instalada");
                 using (RegistryKey k = Registry.CurrentUser.OpenSubKey(p.UninstallKey))
                 {
-                    T.Eq("PathGrid", (string)k.GetValue("DisplayName"), "o nome em Aplicativos instalados");
+                    T.Eq("B.Explorer", (string)k.GetValue("DisplayName"), "o nome em Aplicativos instalados");
                     T.Eq("\"" + p.Exe + "\" /uninstall", (string)k.GetValue("UninstallString"), "o comando de desinstalar");
                     T.Eq(p.Dir, (string)k.GetValue("InstallLocation"), "a pasta");
                     T.Eq(1, (int)k.GetValue("NoModify"), "sem Modificar");
@@ -119,10 +119,10 @@ namespace PathGrid.Tests
             finally { InClean(p); }
         }
 
-        public static void Uninstall_DeleteSettings_OnlyAFolderNamedPathGrid()
+        public static void Uninstall_DeleteSettings_OnlyAFolderNamedBExplorer()
         {
             string root = Path.Combine(T.TempDir(), "cfgs");
-            string outra = Path.Combine(root, "Outra"), nossa = Path.Combine(root, "PathGrid");
+            string outra = Path.Combine(root, "Outra"), nossa = Path.Combine(root, "B.Explorer");
             Directory.CreateDirectory(outra); Directory.CreateDirectory(nossa);
             File.WriteAllText(Path.Combine(nossa, "settings.json"), "{}");
             T.True(!Installer.DeleteSettings(outra) && Directory.Exists(outra), "pasta com outro nome: recusa");

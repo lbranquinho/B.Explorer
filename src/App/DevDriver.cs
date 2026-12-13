@@ -1,6 +1,6 @@
 #if DEV
-using PathGrid.Core;
-using PathGrid.UI;
+using B.Explorer.Core;
+using B.Explorer.UI;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -9,7 +9,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace PathGrid.App
+namespace B.Explorer.App
 {
     // Condutor de teste da versão de desenvolvimento: abre a janela, espera os dois painéis listarem, tira a foto e sai,
     // sem ninguém na tela. /left= e /right= escolhem a pasta de cada painel (vazio = Este Computador), /select= seleciona
@@ -1029,8 +1029,8 @@ namespace PathGrid.App
                         int cut = arg.LastIndexOf(':');
                         int slowMs;
                         if (cut <= 0 || !int.TryParse(arg.Substring(cut + 1), out slowMs)) { Fail("miniaturalenta:<nome>:<ms>: " + arg); Finish(); return true; }
-                        PathGrid.Shell.ThumbShell.SlowName = arg.Substring(0, cut);
-                        PathGrid.Shell.ThumbShell.SlowMs = slowMs;
+                        B.Explorer.Shell.ThumbShell.SlowName = arg.Substring(0, cut);
+                        B.Explorer.Shell.ThumbShell.SlowMs = slowMs;
                         Out("miniaturalenta: " + arg.Substring(0, cut) + " leva " + slowMs + " ms");
                         next();
                         return true;
@@ -1176,7 +1176,7 @@ namespace PathGrid.App
                         foreach (Item it in _form.LeftPane.Selection) paths.Add(it.Path);
                         Rectangle r = host.Strip.TabBounds(tab);
                         Point screen = host.Strip.PointToScreen(new Point(r.X + r.Width / 2, r.Y + r.Height / 2));
-                        IDataObject data = PathGrid.Shell.ClipboardFiles.ForDrag(paths);
+                        IDataObject data = B.Explorer.Shell.ClipboardFiles.ForDrag(paths);
                         Func<DragEventArgs> make = delegate { return new DragEventArgs(data, keys, screen.X, screen.Y, DragDropEffects.Copy | DragDropEffects.Move, DragDropEffects.None); };
                         DragEventArgs over = make();
                         Drag(host.Strip, "OnDragEnter", make());
@@ -1767,7 +1767,7 @@ namespace PathGrid.App
                 else break;
             }
             string png = Path.GetFullPath(arg);
-            string root = @"Software\PathGrid-Tests\" + Guid.NewGuid().ToString("N");
+            string root = @"Software\B.Explorer-Tests\" + Guid.NewGuid().ToString("N");
             string dir = Path.Combine(Settings.Dir, "opcoes-" + Guid.NewGuid().ToString("N"));
             var place = new DefaultPlace { ClassesKey = root + @"\Classes", BackupFile = Path.Combine(dir, "padrao-anterior.json"), RescueFile = Path.Combine(dir, "restaurar-padrao.reg") };
             string exe = Application.ExecutablePath;
@@ -2323,9 +2323,9 @@ namespace PathGrid.App
             string name = sel.Count > 0 ? (sel[0].Name ?? Path.GetFileName(sel[0].Path)) : null;
             Job before = Commands.LastJob;
             Commands.LastMessage = null;
-            PathGrid.Shell.ShellMenu.ChooseVerb = verb;
+            B.Explorer.Shell.ShellMenu.ChooseVerb = verb;
             try { SendMessageW(list.Handle, 0x7B /*WM_CONTEXTMENU*/, (UIntPtr)(ulong)list.Handle.ToInt64(), MenuPoint(false)); }
-            finally { PathGrid.Shell.ShellMenu.ChooseVerb = null; }
+            finally { B.Explorer.Shell.ShellMenu.ChooseVerb = null; }
             string after = "pasta=" + _form.LeftPane.CurrentPath + "; caixa do nome " + (_form.LeftPane.Renaming ? "aberta" : "fechada") +
                 "; trabalho " + (Commands.LastJob == before ? "nenhum" : Commands.LastJob.Spec.Kind.ToString());
             if (verb != "properties" || name == null)
@@ -2425,7 +2425,7 @@ namespace PathGrid.App
             var paths = new List<string>();
             foreach (Item it in _form.LeftPane.Selection) paths.Add(it.Path);
             Point screen = list.PointToScreen(client);
-            IDataObject data = PathGrid.Shell.ClipboardFiles.ForDrag(paths);
+            IDataObject data = B.Explorer.Shell.ClipboardFiles.ForDrag(paths);
             var e = new DragEventArgs(data, keys, screen.X, screen.Y, DragDropEffects.Copy | DragDropEffects.Move, DragDropEffects.None);
             RaiseDrag("OnDragEnter", e);
             var e2 = new DragEventArgs(data, keys, screen.X, screen.Y, DragDropEffects.Copy | DragDropEffects.Move, DragDropEffects.None);
@@ -2793,7 +2793,7 @@ namespace PathGrid.App
             try
             {
                 Console(-12);
-                System.Console.Error.WriteLine("PathGridDev: " + reason);
+                System.Console.Error.WriteLine("B.Explorer.Dev: " + reason);
             }
             catch (Exception) { }
             return false;

@@ -1,7 +1,7 @@
 using System;
 using Microsoft.Win32.SafeHandles;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public sealed class DiskInfo
     {

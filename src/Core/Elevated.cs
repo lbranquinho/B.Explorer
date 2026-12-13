@@ -9,7 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // "Repetir como administrador": os itens que falharam com acesso negado são refeitos por uma cópia elevada do próprio
     // executável (o Windows pergunta pelo UAC). O pedido vai num arquivo temporário e descreve só aquele trabalho; a
@@ -224,7 +224,7 @@ namespace PathGrid.Core
 
         // O processo elevado grava ao lado do pedido, numa pasta em que qualquer programa do usuário escreve. Antes de ler
         // ou gravar o que for: o pedido tem de estar exatamente na pasta temporária, com o nome que o programa dá
-        // (PathGrid-admin-<32 hex>.json), e não pode ser um link (ponto de nova análise). null: serve; senão TextTampered.
+        // (B.Explorer-admin-<32 hex>.json), e não pode ser um link (ponto de nova análise). null: serve; senão TextTampered.
         public static string CheckRequestFile(string requestFile)
         {
             try
@@ -234,7 +234,7 @@ namespace PathGrid.Core
                 string dir = Path.GetDirectoryName(full), temp = Path.GetFullPath(Path.GetTempPath());
                 if (dir == null || !string.Equals(dir.TrimEnd('\\'), temp.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return TextTampered;
                 string name = Path.GetFileName(full);
-                const string prefix = "PathGrid-admin-", suffix = ".json";
+                const string prefix = "B.Explorer-admin-", suffix = ".json";
                 if (name.Length != prefix.Length + 32 + suffix.Length || !name.StartsWith(prefix, StringComparison.Ordinal)
                     || !name.EndsWith(suffix, StringComparison.Ordinal)) return TextTampered;
                 for (int i = prefix.Length; i < prefix.Length + 32; i++)
@@ -522,7 +522,7 @@ namespace PathGrid.Core
                 List<ItemError> picked = Pick(job.PendingErrors);
                 if (picked.Count == 0) return TextDone;
                 byte[] raw = new UTF8Encoding(false).GetBytes(Build(job.Spec, picked).ToJson());
-                file = Path.Combine(tempDir, "PathGrid-admin-" + Guid.NewGuid().ToString("N") + ".json");
+                file = Path.Combine(tempDir, "B.Explorer-admin-" + Guid.NewGuid().ToString("N") + ".json");
                 File.WriteAllBytes(file, raw);
                 lock (Active)
                     foreach (Running r in Active) if (r.Job == job) r.RequestFile = file;

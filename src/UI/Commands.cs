@@ -1,12 +1,12 @@
-using PathGrid.Core;
-using PathGrid.Shell;
+using B.Explorer.Core;
+using B.Explorer.Shell;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // Os comandos de arquivo das teclas e da barra. Chamados na thread da interface; o que toca o disco ou o shell roda em
     // outra thread e volta com BeginInvoke. A lógica que dá para testar fica em Core (CommandRules, OpTracker, SerialWork).

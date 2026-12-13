@@ -1,11 +1,11 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Principal;
 using System.Text;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     // Estes testes usam a Lixeira de verdade da unidade do %TEMP%. Todos terminam em RecycleCleanup, que tira de lá
     // só as entradas cujo caminho original está dentro da pasta temporária do próprio teste.

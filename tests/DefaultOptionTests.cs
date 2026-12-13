@@ -1,20 +1,20 @@
 using Microsoft.Win32;
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.IO;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     public static partial class Cases
     {
         // A caixa das opções: só o registro de teste (DmPlace) e uma pasta de instalação de mentira.
         static InstallPlace DoInstall(out string exe)
         {
-            string dir = Path.Combine(T.TempDir(), "Programs", "PathGrid");
+            string dir = Path.Combine(T.TempDir(), "Programs", "B.Explorer");
             Directory.CreateDirectory(dir);
             exe = Path.Combine(dir, Installer.ExeName);
             File.WriteAllText(exe, "x");
-            return new InstallPlace { Dir = dir, StartMenuDir = Path.Combine(dir, "menu"), UninstallKey = @"Software\PathGrid-Tests\" + Guid.NewGuid().ToString("N") };
+            return new InstallPlace { Dir = dir, StartMenuDir = Path.Combine(dir, "menu"), UninstallKey = @"Software\B.Explorer-Tests\" + Guid.NewGuid().ToString("N") };
         }
 
         public static void DefaultOption_IsInstalled_OnlyInsideTheInstallDir()
@@ -41,7 +41,7 @@ namespace PathGrid.Tests
                 DefaultOptionState s = DefaultOption.Read(p, ip, exe);
                 T.True(s.Installed && !s.On && s.Enabled, "instalado e desligado: a caixa aceita clique");
                 T.Eq(DefaultOption.TextUndo, s.Note, "o texto diz como voltar atrás");
-                T.True(s.Note.Contains("PathGrid.exe /restore"), "com o comando de resgate");
+                T.True(s.Note.Contains("B.Explorer.exe /restore"), "com o comando de resgate");
 
                 T.Eq(null, DefaultOption.Apply(p, ip, exe, true), "ligar");
                 s = DefaultOption.Read(p, ip, exe);

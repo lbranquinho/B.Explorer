@@ -5,13 +5,13 @@ using System.IO.Pipes;
 using System.Text;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Um processo só por sessão do Windows. O primeiro fica com o nome e escuta um canal (pipe nomeado, só deste
     // usuário); os seguintes mandam por ele o que queriam ("open" com uma pasta, "close") e saem.
     public sealed class SingleInstance : IDisposable
     {
-        public const string DefaultName = "PathGrid";
+        public const string DefaultName = "B.Explorer";
         public const string Open = "open", Close = "close";
         const int MaxMessage = 70000;   // um caminho longo cabe com folga
 

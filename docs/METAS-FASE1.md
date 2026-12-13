@@ -2,13 +2,13 @@
 
 **Onde foi medido.** Todos os números de velocidade deste documento (M1, M3, M4 e também M5) foram medidos em um só computador, de e para SSDs NVMe internos (`E:` e `D:`). Nada foi medido em pen drive, cartão de memória, disco USB externo, disco rígido mecânico, pasta de rede ou celular. As regras próprias desses aparelhos (um trabalho por vez no mesmo aparelho, sem leitura à frente) estão no código e passam nos testes automáticos, mas só com um aparelho simulado. Nenhum número daqui vale para esses aparelhos; o que falta medir em cada um está em "O que falta medir em cada tipo de aparelho".
 
-Medido em 10/12/2026, neste computador, com o medidor `bin\PathGridBench.exe` (`bench\Bench.cs`), em duas etapas no ramo `fase-1`:
+Medido em 10/12/2026, neste computador, com o medidor `bin\B.Explorer.Bench.exe` (`bench\Bench.cs`), em duas etapas no ramo `fase-1`:
 
 - **Primeira medição** (01:09), motor da versão `85e0414`: M3 não atingida (67%).
 - **Segunda medição** (01:31 e 01:34), motor da versão `c332656`, com a leitura à frente descrita em "O que mudou no motor". É a que vale para o resumo.
-- **Terceira execução** (01:44), só o conjunto grande, depois dos ajustes da revisão (o leitor continua falhando depois de uma falha; a fila solta a memória antes de se mostrar ociosa). Os ajustes não mudam o caminho de leitura cronometrado. Esta execução também confere o conteúdo: antes das rodadas, o PathGrid copia o conjunto uma vez com conferência ligada (relê cada arquivo gravado e compara o resumo), e o medidor falha se houver erro.
+- **Terceira execução** (01:44), só o conjunto grande, depois dos ajustes da revisão (o leitor continua falhando depois de uma falha; a fila solta a memória antes de se mostrar ociosa). Os ajustes não mudam o caminho de leitura cronometrado. Esta execução também confere o conteúdo: antes das rodadas, o B.Explorer copia o conjunto uma vez com conferência ligada (relê cada arquivo gravado e compara o resumo), e o medidor falha se houver erro.
 
-Todos os números saíram de execuções feitas nesse dia; nenhum foi estimado ou arredondado para cima. A saída completa de cada execução está guardada em `.superpowers\sdd\2026-12-09-pathgrid-fase1\`:
+Todos os números saíram de execuções feitas nesse dia; nenhum foi estimado ou arredondado para cima. A saída completa de cada execução está guardada em `.superpowers\sdd\2026-12-09-b-explorer-fase1\`:
 
 | Execução | Arquivo |
 |---|---|
@@ -36,7 +36,7 @@ Todos os números de velocidade desta tabela (M1, M3, M4, M5) são de SSD NVMe i
 | M7 | Memória: menos de 50 MB em repouso; menos de 100 MB com duas pastas de 100.000 itens | Repouso, Tarefa 24 (`213372b` + Tarefa 24): 38,8 MB privada (65,8 MB no conjunto de trabalho). Duas pastas de 100.000 itens, Grupo C (commit `5ac14a4`), 9 s depois de abrir, sem coleta forçada: **84,9 a 85,7 MB privada** (111,3 a 112,0 MB no conjunto de trabalho), 3 rodadas; antes da mudança, na mesma sessão: 143,4 a 147,4 MB (170,1 a 173,9 MB) | **em repouso atingida** pela memória privada; **com duas pastas de 100.000 atingida pela memória privada** (85 MB), **não atingida pelo conjunto de trabalho** (111 a 112 MB) |
 | M8 | Em nenhuma falha simulada a origem é apagada sem destino completo e conferido | Tarefa 24 (`213372b` + Tarefa 24): 53 testes de mover, conflito e falha passam (lista em "M8") | **atingida nos casos simulados** |
 
-Em arquivos grandes o PathGrid agora também passa o próprio Explorer: 3,34 s contra 3,73 s para os mesmos 4 GB (1,1 vez mais rápido). Na primeira medição tinha ficado atrás (4,65 s contra 3,63 s).
+Em arquivos grandes o B.Explorer agora também passa o próprio Explorer: 3,34 s contra 3,73 s para os mesmos 4 GB (1,1 vez mais rápido). Na primeira medição tinha ficado atrás (4,65 s contra 3,63 s).
 
 ## O que falta medir em cada tipo de aparelho
 
@@ -56,7 +56,7 @@ Só uma dessas medições foi feita, e pela metade (ver abaixo): o disco USB ext
 
 4 arquivos de 1 GB, de `E:` (NVMe interno) para o SSD externo. Nas duas portas testadas o Windows negociou uma ligação **USB 2**, então o que limita é o cabo ou a porta, não o programa; a medição em USB 3 continua faltando.
 
-| Porta | PathGrid | `robocopy /J` | Explorer |
+| Porta | B.Explorer | `robocopy /J` | Explorer |
 |---|---|---|---|
 | USB-C | 103,42 s (40 MB/s) | 103,66 s (40 MB/s) | 99,00 s (41 MB/s) |
 | a porta usada antes | 38 MB/s | 38 MB/s | 39 MB/s |
@@ -83,12 +83,12 @@ Mudanças:
 - **Computador:** Intel Core i5-12600K (16 processadores lógicos), 32 GB de memória, Windows 11 Pro 10.0.26300.
 - **Discos:** origem em `E:` (ADATA SX6000PNP, SSD NVMe, disco físico 2); destino em `D:` (Kingston SNV3S1000G, SSD NVMe, disco físico 1). São dois SSDs diferentes: a cópia vai de um disco para outro.
 - **Antivírus:** Kaspersky ativo durante todas as medições (o Windows Defender estava em modo passivo). Ele examina os arquivos gravados por todos os concorrentes igualmente.
-- **Comando:** `bin\PathGridBench.exe E:\teste\pg-bench\src D:\teste\pg-bench\dst todos`: às 01:09 (primeira medição, depois de conferir que `E:` tinha 162 GB livres e `D:` 294 GB) e às 01:31 (segunda medição). As execuções das 01:34 e 01:44 foram o mesmo comando com `grande` no lugar de `todos`. O medidor cria as pastas, recusa rodar com menos de 12 GB livres e apaga tudo no fim.
+- **Comando:** `bin\B.Explorer.Bench.exe E:\teste\pg-bench\src D:\teste\pg-bench\dst todos`: às 01:09 (primeira medição, depois de conferir que `E:` tinha 162 GB livres e `D:` 294 GB) e às 01:31 (segunda medição). As execuções das 01:34 e 01:44 foram o mesmo comando com `grande` no lugar de `todos`. O medidor cria as pastas, recusa rodar com menos de 12 GB livres e apaga tudo no fim.
 - **Conjuntos:** `grande` são 4 arquivos de 1 GB (4.294.967.296 bytes) com dados aleatórios; `pequenos` são 10.000 arquivos de 100 KB (1.024.000.000 bytes) em 100 pastas.
 - **Rodadas:** cada concorrente copia cada conjunto 3 vezes, em ordem rotativa (quem foi primeiro numa rodada vai por último na seguinte). Antes de cada rodada a cópia anterior é apagada e o medidor espera 5 s. O resultado é a mediana das 3.
-- **Conferência:** depois de cada rodada, o destino precisa ter os mesmos arquivos, com os mesmos tamanhos, que a origem; no PathGrid, o trabalho também precisa terminar sem erros nem conflitos. Nenhuma rodada falhou nessa conferência.
+- **Conferência:** depois de cada rodada, o destino precisa ter os mesmos arquivos, com os mesmos tamanhos, que a origem; no B.Explorer, o trabalho também precisa terminar sem erros nem conflitos. Nenhuma rodada falhou nessa conferência.
 - **Concorrentes:**
-  - PathGrid: o motor de cópia sem a janela (`CopyQueue.Enqueue` até a fila ficar ociosa).
+  - B.Explorer: o motor de cópia sem a janela (`CopyQueue.Enqueue` até a fila ficar ociosa).
   - `robocopy /E /J /NFL /NDL /NP` (só no conjunto grande, como pede a meta M3).
   - Explorer: o mesmo motor de cópia que o Explorer usa (`IFileOperation`, sem janela de progresso), copiando a pasta do conjunto.
 - **MB/s:** 1 MB = 1.048.576 bytes.
@@ -97,8 +97,8 @@ Mudanças:
 
 Os arquivos de origem tinham acabado de ser gravados, então o Windows ainda guardava parte deles na memória. Não é possível esvaziar esse cache sem privilégio de administrador.
 
-- **Arquivos grandes:** o PathGrid e o `robocopy /J` leem e gravam **sem** o cache do Windows. Os dois leem do disco de verdade, então a comparação entre eles (a meta M3) é justa. Não sei se o Explorer lê pelo cache nesse caso; a linha dele serve só de referência.
-- **Arquivos pequenos:** o PathGrid e o Explorer leem **pelo** cache e gravam pelo cache. As condições são iguais para os dois, então a comparação (a meta M4) é justa. Nos dois casos o tempo termina quando a cópia acaba, e parte do que foi gravado ainda pode estar a caminho do disco.
+- **Arquivos grandes:** o B.Explorer e o `robocopy /J` leem e gravam **sem** o cache do Windows. Os dois leem do disco de verdade, então a comparação entre eles (a meta M3) é justa. Não sei se o Explorer lê pelo cache nesse caso; a linha dele serve só de referência.
+- **Arquivos pequenos:** o B.Explorer e o Explorer leem **pelo** cache e gravam pelo cache. As condições são iguais para os dois, então a comparação (a meta M4) é justa. Nos dois casos o tempo termina quando a cópia acaba, e parte do que foi gravado ainda pode estar a caminho do disco.
 - O Explorer foi medido sem a janela de progresso. Copiando pela janela normal ele pode levar um pouco mais.
 
 ## M1: o primeiro byte
@@ -126,7 +126,7 @@ Execução `todos`, 01:31:
 
 | Concorrente | Rodada 1 | Rodada 2 | Rodada 3 | Mediana | Velocidade |
 |---|---|---|---|---|---|
-| PathGrid | 3,52 s | 3,34 s | 3,34 s | 3,34 s | **1.227 MB/s** |
+| B.Explorer | 3,52 s | 3,34 s | 3,34 s | 3,34 s | **1.227 MB/s** |
 | `robocopy /J` | 3,22 s | 3,37 s | 3,63 s | 3,37 s | **1.214 MB/s** |
 | Explorer | 3,73 s | 3,68 s | 3,77 s | 3,73 s | 1.098 MB/s |
 
@@ -136,17 +136,17 @@ Como o `robocopy` variou bastante nessa execução (3,22 a 3,63 s), repeti só o
 
 | Concorrente | Rodada 1 | Rodada 2 | Rodada 3 | Mediana | Velocidade |
 |---|---|---|---|---|---|
-| PathGrid | 3,48 s | 3,30 s | 3,36 s | 3,36 s | **1.220 MB/s** |
+| B.Explorer | 3,48 s | 3,30 s | 3,36 s | 3,36 s | **1.220 MB/s** |
 | `robocopy /J` | 3,23 s | 3,39 s | 3,22 s | 3,23 s | **1.270 MB/s** |
 | Explorer | 3,79 s | 3,69 s | 3,75 s | 3,75 s | 1.092 MB/s |
 
 1.220 ÷ 1.270 = **96%**: **atingida**, com folga pequena (1 ponto).
 
-Terceira execução (`grande`, 01:44, com os ajustes da revisão; saída em `task-15-bench-output.txt`). Antes das rodadas, a conferência do conteúdo com o PathGrid (conferência ligada) terminou sem erros, em 5,50 s.
+Terceira execução (`grande`, 01:44, com os ajustes da revisão; saída em `task-15-bench-output.txt`). Antes das rodadas, a conferência do conteúdo com o B.Explorer (conferência ligada) terminou sem erros, em 5,50 s.
 
 | Concorrente | Rodada 1 | Rodada 2 | Rodada 3 | Mediana | Velocidade |
 |---|---|---|---|---|---|
-| PathGrid | 3,32 s | 3,57 s | 3,56 s | 3,56 s | **1.151 MB/s** |
+| B.Explorer | 3,32 s | 3,57 s | 3,56 s | 3,56 s | **1.151 MB/s** |
 | `robocopy /J` | 3,45 s | 3,58 s | 3,43 s | 3,45 s | **1.188 MB/s** |
 | Explorer | 4,11 s | 3,99 s | 4,06 s | 4,06 s | 1.008 MB/s |
 
@@ -158,7 +158,7 @@ As três execuções ficaram em 101%, 96% e 96%. O que mais mexe na porcentagem 
 
 | Concorrente | Rodada 1 | Rodada 2 | Rodada 3 | Mediana | Velocidade |
 |---|---|---|---|---|---|
-| PathGrid | 4,76 s | 4,65 s | 4,60 s | 4,65 s | **881 MB/s** |
+| B.Explorer | 4,76 s | 4,65 s | 4,60 s | 4,65 s | **881 MB/s** |
 | `robocopy /J` | 3,12 s | 3,25 s | 3,10 s | 3,12 s | **1.314 MB/s** |
 | Explorer | 3,63 s | 3,60 s | 3,70 s | 3,63 s | 1.128 MB/s |
 
@@ -168,9 +168,9 @@ Não medido: cópia de ou para pendrive, disco externo USB ou disco mecânico (n
 
 ### Tentativas de ajuste (primeira medição)
 
-A tarefa permitia mudar só as constantes de `src\Core\Tuning.cs`, em até 5 tentativas. Cada tentativa é uma execução de `bin\PathGridBench.exe E:\teste\pg-bench\src D:\teste\pg-bench\dst grande` (3 rodadas por concorrente, mediana), feita na mesma noite. O `robocopy` varia de uma execução para outra, por isso a porcentagem compara sempre com o `robocopy` da mesma execução.
+A tarefa permitia mudar só as constantes de `src\Core\Tuning.cs`, em até 5 tentativas. Cada tentativa é uma execução de `bin\B.Explorer.Bench.exe E:\teste\pg-bench\src D:\teste\pg-bench\dst grande` (3 rodadas por concorrente, mediana), feita na mesma noite. O `robocopy` varia de uma execução para outra, por isso a porcentagem compara sempre com o `robocopy` da mesma execução.
 
-| Tentativa | Bloco | Blocos no encadeamento | PathGrid (3 rodadas) | `robocopy /J` (3 rodadas) | Medianas | % do robocopy |
+| Tentativa | Bloco | Blocos no encadeamento | B.Explorer (3 rodadas) | `robocopy /J` (3 rodadas) | Medianas | % do robocopy |
 |---|---|---|---|---|---|---|
 | original | 1 MB | 8 | 4,97 / 4,60 / 4,57 s | 3,12 / 3,27 / 3,10 s | 890 contra 1.312 MB/s | 68% |
 | 1 | 4 MB | 8 | 4,60 / 4,48 / 4,49 s | 3,33 / 3,45 / 3,34 s | 912 contra 1.227 MB/s | 74% |
@@ -205,7 +205,7 @@ Gravação de 1 GB em `D:` (o disco de destino), blocos de 1 MB, um de cada vez:
 
 O que isso mostra:
 
-- **O gargalo é a leitura do disco de origem.** Lendo um bloco de 1 MB de cada vez, o disco `E:` não passa de 915 MB/s, e é praticamente isso que o PathGrid alcança (881 MB/s). O `robocopy` chega a 1.314 MB/s; não medi como ele lê, mas os testes acima mostram que o disco só passa de 915 MB/s quando recebe pedidos maiores ou vários ao mesmo tempo. O disco de destino não limita: grava três vezes mais rápido do que isso.
+- **O gargalo é a leitura do disco de origem.** Lendo um bloco de 1 MB de cada vez, o disco `E:` não passa de 915 MB/s, e é praticamente isso que o B.Explorer alcança (881 MB/s). O `robocopy` chega a 1.314 MB/s; não medi como ele lê, mas os testes acima mostram que o disco só passa de 915 MB/s quando recebe pedidos maiores ou vários ao mesmo tempo. O disco de destino não limita: grava três vezes mais rápido do que isso.
 - Pedidos maiores (16 MB) ou vários pedidos ao mesmo tempo levam a leitura a cerca de 1.270 a 1.290 MB/s, perto do que o `robocopy` consegue.
 - Para chegar à meta é preciso **mudar o motor**, não só os números: o leitor de arquivos grandes precisa pedir mais dados por vez (vários pedidos ao mesmo tempo, ou blocos maiores só para arquivos grandes, separados dos blocos usados nos arquivos pequenos, para não aumentar a memória nem mexer na cópia de arquivos pequenos). Os testes que dependem do tamanho do bloco teriam de ser revistos junto.
 - Mesmo com blocos de 16 MB, ainda faltavam cerca de 8 pontos (87% contra 95%). A investigação seguinte (em "O que mudou no motor") mediu, na mesma execução, a função de cópia do motor e um trabalho completo da fila: a diferença entre os dois é de cerca de 1%. **Conclusão: toda a diferença estava no jeito de ler a origem (o tamanho e a quantidade de pedidos de leitura), não no caminho do trabalho.** Com 8 pedidos de 1 MB ao mesmo tempo o motor alcança o `robocopy`.
@@ -216,21 +216,21 @@ Segunda medição (versão `c332656`, 01:31):
 
 | Concorrente | Rodada 1 | Rodada 2 | Rodada 3 | Mediana | Velocidade |
 |---|---|---|---|---|---|
-| PathGrid | 1,99 s | 1,57 s | 1,58 s | **1,58 s** | 618 MB/s |
+| B.Explorer | 1,99 s | 1,57 s | 1,58 s | **1,58 s** | 618 MB/s |
 | Explorer | 14,00 s | 14,32 s | 13,26 s | **14,00 s** | 70 MB/s |
 
 14,00 ÷ 1,58 = **8,9 vezes mais rápido** que o Explorer. A meta pedia no mínimo o mesmo tempo, e como alvo 1,5 vez mais rápido: **atingida**, com folga. Arquivos de 100 KB não usam a leitura à frente; não houve piora.
 
-Primeira medição (versão `85e0414`): PathGrid 1,97 / 1,66 / 1,61 s (mediana 1,66 s, 587 MB/s), Explorer 14,04 / 14,35 / 13,62 s (mediana 14,04 s): 8,5 vezes mais rápido.
+Primeira medição (versão `85e0414`): B.Explorer 1,97 / 1,66 / 1,61 s (mediana 1,66 s, 587 MB/s), Explorer 14,04 / 14,35 / 13,62 s (mediana 14,04 s): 8,5 vezes mais rápido.
 
-Com o antivírus examinando cada arquivo novo, o Explorer pode ser mais afetado que o PathGrid; não medi sem o antivírus.
+Com o antivírus examinando cada arquivo novo, o Explorer pode ser mais afetado que o B.Explorer; não medi sem o antivírus.
 
 ## M5: pasta com 100.000 itens
 
-Medido em 10/12/2026 às 02:10, na Tarefa 17, com a versão de desenvolvimento (`bin\PathGridDev.exe`, lista virtual `FileList` sobre o `ListView`) ligada provisoriamente ao painel esquerdo. O código medido é o do commit `030d786`; a única diferença entre o executável medido e esse commit é a largura da coluna "Data de modificação" (`S(140)` no medido, `S(165)` no commit), fora do caminho cronometrado.
+Medido em 10/12/2026 às 02:10, na Tarefa 17, com a versão de desenvolvimento (`bin\B.Explorer.Dev.exe`, lista virtual `FileList` sobre o `ListView`) ligada provisoriamente ao painel esquerdo. O código medido é o do commit `030d786`; a única diferença entre o executável medido e esse commit é a largura da coluna "Data de modificação" (`S(140)` no medido, `S(165)` no commit), fora do caminho cronometrado.
 
 - **Pasta:** `bin\pg-100k` dentro do projeto, em `E:` (ADATA SX6000PNP, SSD NVMe), com 100.000 arquivos vazios (`arquivo-000001.txt` … `arquivo-100000.txt`, alternando as extensões `.txt`, `.jpg`, `.pdf` e `.docx`), criados logo antes (em 5 s) e apagados no fim. Como tinham acabado de ser criados, o Windows ainda guardava a pasta na memória: a listagem não leu o disco de verdade. Não é possível esvaziar esse cache sem privilégio de administrador.
-- **Comando:** `bin\PathGridDev.exe /left=bin\pg-100k /do=m5`, três vezes, cada uma num processo novo (então cada rodada inclui a primeira compilação do código da lista pelo .NET). Kaspersky ativo.
+- **Comando:** `bin\B.Explorer.Dev.exe /left=bin\pg-100k /do=m5`, três vezes, cada uma num processo novo (então cada rodada inclui a primeira compilação do código da lista pelo .NET). Kaspersky ativo.
 - **Janela:** 80% da área de trabalho (2048×1113), o painel esquerdo com cerca de 1.000 px de largura e umas 32 linhas visíveis.
 - **Como o tempo é contado:** um `Stopwatch` começa quando a listagem é pedida (a janela já está na tela). A listagem roda numa thread e entrega blocos de 512 itens; a interface recebe o primeiro bloco na hora e os seguintes no máximo a cada 100 ms, e a cada entrega ordena a visão inteira (`ListModel.Apply`), atualiza a lista (`Reload`) e pinta. "Primeira pintura" para no fim da primeira pintura com linhas; "lista completa" para no fim da pintura depois do último bloco, já com os 100.000 itens ordenados por nome.
 - **Depois da lista completa**, na mesma rodada: rolar até o último item (`EnsureVisible` e pintura), ordenar por data como faz o primeiro clique no cabeçalho "Data de modificação" (ordem decrescente, `Apply`, `Reload` e pintura; o clique em si não foi simulado), `Reload` com 1 item selecionado, selecionar tudo e `Reload` com tudo selecionado.
@@ -252,7 +252,7 @@ Nada ficou lento nessas operações. O que não foi medido: rolar com o mouse ou
 
 - **Quando:** 10/12/2026, entre 06:23 e 06:40.
 - **Versão:** a árvore de trabalho do ramo `fase-1` sobre o commit `213372b`, com as mudanças da Tarefa 24 (favoritos), que são o commit `docs: roteiro de teste, metas medidas e README da fase 1`. Nenhuma mudança da Tarefa 24 está no caminho de listagem ou de cópia.
-- **Executável:** a versão de desenvolvimento, `bin\PathGridDev.exe` (`build.cmd dev`), dirigida pelo condutor de teste (`/left=`, `/right=`, `/select=*`, `/do=copy`, `/do=m5`, `/exit`). É a versão que tem o vigia da M2; ela também guarda as configurações em `bin\dev-settings`, longe das do usuário.
+- **Executável:** a versão de desenvolvimento, `bin\B.Explorer.Dev.exe` (`build.cmd dev`), dirigida pelo condutor de teste (`/left=`, `/right=`, `/select=*`, `/do=copy`, `/do=m5`, `/exit`). É a versão que tem o vigia da M2; ela também guarda as configurações em `bin\dev-settings`, longe das do usuário.
 - **Computador, discos e antivírus:** os mesmos de "Como foi medido" acima (i5-12600K, 32 GB, Windows 11 Pro 10.0.26300, Kaspersky ativo). Todos os dados ficaram em `E:` (ADATA SX6000PNP), em `bin\m` dentro do projeto, origem e destino no mesmo disco; criados logo antes (47,5 s para tudo) e apagados no fim.
 - **Cache:** a quente. Os arquivos tinham acabado de ser criados e o executável tinha acabado de rodar; não é possível esvaziar o cache do Windows sem privilégio de administrador.
 - **Dados:** 10.000 arquivos de 100 KB em 100 pastas; 2.000 e 20.000 arquivos de 1 KB, cada conjunto numa pasta só (mais uma pasta de 20.000 arquivos de 1 KB com conteúdo aleatório); duas pastas de 100.000 arquivos vazios (extensões `.txt`, `.jpg`, `.pdf` e `.docx` alternadas).
@@ -272,7 +272,7 @@ Tempo do comando de cópia (`/do=copy`, com todos os arquivos da pasta seleciona
 
 ### M2: a thread da interface
 
-O vigia da versão de desenvolvimento (`MainForm.StallWatch`) posta uma mensagem na thread da interface a cada 50 ms e grava `ui-stall | N ms` no registro (`bin\dev-settings\logs\pathgrid.log`) quando a resposta demora mais de 100 ms. Ele mede a espera da mensagem: duas tarefas da interface seguidas somam. Conferência do vigia: `/do=travar:350` (prende a interface 350 ms de propósito) gravou `ui-stall | 436 ms`.
+O vigia da versão de desenvolvimento (`MainForm.StallWatch`) posta uma mensagem na thread da interface a cada 50 ms e grava `ui-stall | N ms` no registro (`bin\dev-settings\logs\b-explorer.log`) quando a resposta demora mais de 100 ms. Ele mede a espera da mensagem: duas tarefas da interface seguidas somam. Conferência do vigia: `/do=travar:350` (prende a interface 350 ms de propósito) gravou `ui-stall | 436 ms`.
 
 | O que rodou | Rodadas | Linhas `ui-stall` |
 |---|---|---|
@@ -295,7 +295,7 @@ De onde vêm, medido com cronômetros provisórios na entrega da listagem (tirad
 
 ### M2, depois da correção final (ordenar fora da interface)
 
-A listagem agora monta as chaves e ordena cada bloco na thread que lista (`ListModel.Prepare`); a interface só intercala o bloco já ordenado na lista (`ListModel.Merge`/`Replace`, linear) e filtra. Medido em 10/12/2026, 07:20 a 07:33, mesmo computador, dados em `bin\fx` (apagados no fim), `bin\before\PathGridDev.exe` = o commit `6637dea` sem a correção, `bin\PathGridDev.exe` = com ela, alternados na mesma sessão.
+A listagem agora monta as chaves e ordena cada bloco na thread que lista (`ListModel.Prepare`); a interface só intercala o bloco já ordenado na lista (`ListModel.Merge`/`Replace`, linear) e filtra. Medido em 10/12/2026, 07:20 a 07:33, mesmo computador, dados em `bin\fx` (apagados no fim), `bin\before\B.Explorer.Dev.exe` = o commit `6637dea` sem a correção, `bin\B.Explorer.Dev.exe` = com ela, alternados na mesma sessão.
 
 | O que rodou | Rodadas | Antes | Depois |
 |---|---|---|---|
@@ -406,4 +406,4 @@ Medido pelos testes automáticos (`build.cmd test`: **ALL PASS (462)**, mesma ve
 
 ### Medição anterior da M7 (Tarefa 15, só referência)
 
-- Antes de haver a janela, a M7 não tinha sido medida. Como referência apenas: o processo do medidor, logo depois de o PathGrid copiar, usava às 01:31 (`task-15-bench-output-0131.txt`) 25,7 MB de memória privada (42,8 MB no conjunto de trabalho) depois dos arquivos grandes e 36,7 MB (59,0 MB) depois dos 10.000 arquivos pequenos; às 01:44 (`task-15-bench-output.txt`), 25,8 MB (42,4 MB) depois dos arquivos grandes; às 01:09, versão `85e0414` (`task-15-bench-output-0109.txt`), 32,5 MB (49,3 MB) e 41,8 MB (63,5 MB). Esses números incluem as listas que o próprio medidor monta para conferir as cópias, e não valem como medida da M7.
+- Antes de haver a janela, a M7 não tinha sido medida. Como referência apenas: o processo do medidor, logo depois de o B.Explorer copiar, usava às 01:31 (`task-15-bench-output-0131.txt`) 25,7 MB de memória privada (42,8 MB no conjunto de trabalho) depois dos arquivos grandes e 36,7 MB (59,0 MB) depois dos 10.000 arquivos pequenos; às 01:44 (`task-15-bench-output.txt`), 25,8 MB (42,4 MB) depois dos arquivos grandes; às 01:09, versão `85e0414` (`task-15-bench-output-0109.txt`), 32,5 MB (49,3 MB) e 41,8 MB (63,5 MB). Esses números incluem as listas que o próprio medidor monta para conferir as cópias, e não valem como medida da M7.

@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Operações que não passam pela fila: terminam na hora e devolvem o diário do que fizeram, para o desfazer.
     public static class InstantOps

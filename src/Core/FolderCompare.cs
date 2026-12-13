@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // O que a comparação concluiu sobre um nome. NotCompared nunca vale por "igual": é o que não deu para saber.
     public enum CompareState { Same, Different, OnlyLeft, OnlyRight, Folder, NotCompared }

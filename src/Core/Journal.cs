@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // RemovedDir: pasta da origem que um mover esvaziou e removeu (Path = a pasta).
     public enum JournalKind { Created, CreatedDir, Replaced, Moved, Renamed, Recycled, RemovedDir }

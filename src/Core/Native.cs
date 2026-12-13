@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Único lugar das declarações nativas de arquivo e disco do Core. Todo caminho passado aqui já vem de PathUtil.Long.
     internal static class Native

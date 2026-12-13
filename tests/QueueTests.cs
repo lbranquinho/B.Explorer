@@ -1,9 +1,9 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     // Fila. Nenhuma espera fixa: com MemLocation.WriteGate fechado, um trabalho iniciado fica em Running pelo tempo que
     // o teste quiser, e cada espera é por uma condição, com prazo.

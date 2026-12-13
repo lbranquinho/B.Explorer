@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public sealed class UndoResult
     {

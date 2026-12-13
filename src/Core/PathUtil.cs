@@ -1,6 +1,6 @@
 using System;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public static class PathUtil
     {

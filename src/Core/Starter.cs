@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Lança trabalho por uma thread própria. No .NET Framework quem enfileira no pool cria a thread nova quando falta
     // uma, e criar thread chegou a levar 2 a 4 s com uma movida grande em andamento: com isto quem espera é a thread do

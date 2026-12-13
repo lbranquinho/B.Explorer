@@ -5,15 +5,15 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
-using PathGrid.Core;
+using B.Explorer.Core;
 
-namespace PathGrid.Bench
+namespace B.Explorer.Bench
 {
     // Medidor das metas M1, M3 e M4. Monta os conjuntos de arquivos numa pasta de origem nova, copia cada conjunto com o
-    // motor do PathGrid (sem interface), com o robocopy /J (só os grandes) e com o motor do Explorer (IFileOperation),
+    // motor do B.Explorer (sem interface), com o robocopy /J (só os grandes) e com o motor do Explorer (IFileOperation),
     // três rodadas por concorrente em ordem rotativa, com o destino limpo antes de cada rodada. No fim apaga só as pastas
     // que ele mesmo criou, mesmo quando uma medida falha.
-    //   PathGridBench.exe <pastaOrigem> <pastaDestino> [grande|pequenos|todos]
+    //   B.Explorer.Bench.exe <pastaOrigem> <pastaDestino> [grande|pequenos|todos]
     // Código de saída: 0 tudo medido; 1 alguma rodada falhou ou não conferiu; 2 recusou começar.
     static class Bench
     {
@@ -24,7 +24,7 @@ namespace PathGrid.Bench
         const int SmallDirs = 100, SmallPerDir = 100, SmallSize = 100 * 1024;
         const int Runs = 3;
         const int SettleMs = 5000;   // depois de limpar o destino: o Windows termina de gravar o que ficou pendente
-        const string NE = "PathGrid", Robo = "robocopy /J", Explorer = "Explorer (IFileOperation)";
+        const string NE = "B.Explorer", Robo = "robocopy /J", Explorer = "Explorer (IFileOperation)";
 
         static readonly CultureInfo Br = new CultureInfo("pt-BR");
         static volatile bool _stop;
@@ -33,8 +33,8 @@ namespace PathGrid.Bench
         {
             public string Contender;
             public double Seconds;
-            public double FirstByteSeconds = -1;   // só o PathGrid
-            public long PrivateBytes, WorkingSet;  // só o PathGrid: o processo do medidor logo depois da cópia
+            public double FirstByteSeconds = -1;   // só o B.Explorer
+            public long PrivateBytes, WorkingSet;  // só o B.Explorer: o processo do medidor logo depois da cópia
             public string Failure;                 // null: rodada válida
         }
 
@@ -43,7 +43,7 @@ namespace PathGrid.Bench
             Console.OutputEncoding = System.Text.Encoding.UTF8;
             if (args.Length < 2 || args.Length > 3)
             {
-                Console.Error.WriteLine("uso: PathGridBench.exe <pastaOrigem> <pastaDestino> [grande|pequenos|todos]");
+                Console.Error.WriteLine("uso: B.Explorer.Bench.exe <pastaOrigem> <pastaDestino> [grande|pequenos|todos]");
                 return 2;
             }
             string mode = args.Length == 3 ? args[2].ToLowerInvariant() : "todos";
@@ -299,11 +299,11 @@ namespace PathGrid.Bench
                 DeleteTree(to);
                 if (check.Failure != null)
                 {
-                    Console.WriteLine("  conferência do conteúdo (PathGrid com Verify, fora das rodadas): FALHOU: " + check.Failure);
+                    Console.WriteLine("  conferência do conteúdo (B.Explorer com Verify, fora das rodadas): FALHOU: " + check.Failure);
                     DeleteTree(from);
                     return false;
                 }
-                Console.WriteLine("  conferência do conteúdo (PathGrid com Verify, fora das rodadas): feita, sem erros, em "
+                Console.WriteLine("  conferência do conteúdo (B.Explorer com Verify, fora das rodadas): feita, sem erros, em "
                     + Sec(check.Seconds) + " s");
                 Thread.Sleep(SettleMs);
             }
@@ -482,14 +482,14 @@ namespace PathGrid.Bench
                 workingMax = Math.Max(workingMax, run.WorkingSet);
             }
             if (privateMax > 0)
-                Console.WriteLine("Memória do processo do medidor depois do PathGrid (maior das rodadas): privada "
+                Console.WriteLine("Memória do processo do medidor depois do B.Explorer (maior das rodadas): privada "
                     + Mb(privateMax) + ", conjunto de trabalho " + Mb(workingMax) + ". Blocos de cópia: "
                     + Mb(Tuning.Block) + " cada, encadeamento de " + Tuning.PipelineBlocks + ".");
             if (first.Count > 0)
             {
                 var text = new List<string>();
                 foreach (double s in first) text.Add(Ms(s));
-                Console.WriteLine("M1 (Enqueue até o primeiro byte, PathGrid): " + string.Join(" / ", text) + " ms; mediana "
+                Console.WriteLine("M1 (Enqueue até o primeiro byte, B.Explorer): " + string.Join(" / ", text) + " ms; mediana "
                     + Ms(Median(first)) + " ms");
             }
             return ok;
@@ -512,7 +512,7 @@ namespace PathGrid.Bench
         static void PrintMachine(string src, string dst)
         {
             // Sem manifesto, Environment.OSVersion informa 6.2 em qualquer Windows recente: a versão fica de fora.
-            Console.WriteLine("PathGrid bench, " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", Br) + ", " + Environment.ProcessorCount
+            Console.WriteLine("B.Explorer bench, " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", Br) + ", " + Environment.ProcessorCount
                 + " processadores lógicos");
             Console.WriteLine("Origem: " + src + "  Destino: " + dst);
             Console.WriteLine("Rodadas por concorrente: " + Runs + ", em ordem rotativa; destino apagado e " + (SettleMs / 1000)

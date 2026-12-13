@@ -1,11 +1,11 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     public static class Dialogs
     {
@@ -33,7 +33,7 @@ namespace PathGrid.UI
                 return f.ShowDialog(owner) == DialogResult.OK ? f.Pairs : null;
         }
 
-        // As opções do programa. place e install dizem onde "abrir pastas com o PathGrid" mexe e qual é a pasta de
+        // As opções do programa. place e install dizem onde "abrir pastas com o B.Explorer" mexe e qual é a pasta de
         // instalação; exe é este executável.
         public static void Options(IWin32Window owner, DefaultPlace place, InstallPlace install, string exe)
         {

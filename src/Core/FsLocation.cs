@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // O sistema de arquivos de verdade. Caminhos de entrada e de saída ficam na forma visível; só as chamadas nativas usam o prefixo longo.
     public sealed class FsLocation : ILocation, IIdentityDelete, ITempAnnouncer

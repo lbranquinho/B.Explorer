@@ -5,14 +5,14 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // O que a limpeza de temporários órfãos fez.
     public sealed class OrphanCleanup
     {
         public int Deleted;   // temporários apagados
         public int Kept;      // anotações que ficaram para a próxima abertura (unidade fora, arquivo preso)
-        public int Refused;   // linhas que não são um temporário do PathGrid: nada foi tocado
+        public int Refused;   // linhas que não são um temporário do B.Explorer: nada foi tocado
     }
 
     // Anota em disco o nome de cada temporário de cópia antes de ele ser criado, para que uma queda (energia, processo

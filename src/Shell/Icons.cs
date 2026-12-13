@@ -1,4 +1,4 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -7,7 +7,7 @@ using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 using System.Threading;
 
-namespace PathGrid.Shell
+namespace B.Explorer.Shell
 {
     // Ícones pequenos da lista. O comum vem por extensão, sem tocar o disco (SHGFI_USEFILEATTRIBUTES), mas o shell é
     // perguntado na thread dos ícones, nunca na pintura: até chegar, vai o genérico de arquivo (ou nada) e

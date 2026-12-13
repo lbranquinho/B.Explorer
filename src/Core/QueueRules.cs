@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     [Flags]
     public enum RowButtons { None = 0, Pause = 1, Resume = 2, Continue = 4, Cancel = 8, Up = 16, Down = 32, StartNow = 64, Details = 128, Dismiss = 256 }

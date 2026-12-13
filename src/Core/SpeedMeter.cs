@@ -1,6 +1,6 @@
 using System;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Bytes transferidos nos últimos Tuning.SpeedWindowMs, guardados em fatias de Tuning.SpeedSlotMs.
     sealed class SpeedMeter

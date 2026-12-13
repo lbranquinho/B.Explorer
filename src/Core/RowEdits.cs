@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // De uma lista mostrada para a próxima, quando a ordem relativa não mudou: só linhas que entram e que saem. A lista
     // virtual do Windows desloca a seleção e o foco a cada linha inserida ou apagada, então a seleção acompanha os nomes

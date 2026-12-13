@@ -1,10 +1,10 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     // Fechar a janela com trabalho em andamento: o que segura o fechamento, os textos e o que fica para trás.
     public static partial class Cases

@@ -1,4 +1,4 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -6,7 +6,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     // Provedor em memória: todos os testes do motor rodam contra ele, nunca contra o disco.
     // Caminhos no estilo X:\a\b, sem diferenciar maiúsculas; a raiz são os 3 primeiros caracteres.

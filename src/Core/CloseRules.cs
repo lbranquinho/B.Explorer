@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public enum OpKind { Copy, Move, Recycle, DeletePermanent, Undo, Rename, NewFolder, Elevated }
 

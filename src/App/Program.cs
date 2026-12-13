@@ -1,9 +1,9 @@
-using PathGrid.Core;
-using PathGrid.UI;
+using B.Explorer.Core;
+using B.Explorer.UI;
 using System;
 using System.Windows.Forms;
 
-namespace PathGrid.App
+namespace B.Explorer.App
 {
     static class Program
     {

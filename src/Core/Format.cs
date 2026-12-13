@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Sempre pt-BR (vírgula decimal, ponto de milhar), qualquer que seja a cultura da máquina.
     public static class Format

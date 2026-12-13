@@ -1,11 +1,11 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace PathGrid.Shell
+namespace B.Explorer.Shell
 {
     // O menu de botão direito do próprio Windows (com Abrir com, Enviar para, Propriedades e as extensões instaladas),
     // montado pelo shell e mostrado sobre a janela do programa. Roda na thread da interface: o shell exige a thread da

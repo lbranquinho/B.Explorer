@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Um celular (ou câmera) ligado por cabo, visto como um local: lista, lê, cria pasta e grava quando o aparelho deixa.
     // O aparelho só conhece identificadores de objeto; os caminhos daqui são pelos nomes, e cada pasta listada guarda o

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // "Está no volume do destino?" para muitos itens de uma vez. No Windows a pergunta custa caro (GetVolumePathNameW
     // consulta cada pasta do caminho, uns 0,4 ms): com 20.000 itens isso eram segundos por consulta. O volume de um item

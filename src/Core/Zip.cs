@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // O ZIP inteiro foi recusado antes de qualquer arquivo sair dele. A mensagem é a que o dono lê.
     public sealed class ZipRefusedException : IOException
@@ -29,7 +29,7 @@ namespace PathGrid.Core
         public const string Extension = ".zip";
         public const string VerbCompress = "compactar ", VerbExtract = "extrair ";
         public const string TextCorrupt = "O arquivo não é um ZIP válido ou está corrompido.";
-        public const string TextPassword = "Este ZIP é protegido por senha, e o PathGrid não extrai ZIP com senha. Nada foi extraído.";
+        public const string TextPassword = "Este ZIP é protegido por senha, e o B.Explorer não extrai ZIP com senha. Nada foi extraído.";
         public const string TextEmpty = "O ZIP está vazio: não há o que extrair.";
         public const string TextChanged = "O arquivo ZIP mudou depois que a extração começou.";
         public const string TextEntryCorrupt = "ZIP corrompido: os dados deste arquivo não conferem com o que o ZIP declara.";
@@ -169,7 +169,7 @@ namespace PathGrid.Core
         {
             if (count >= 0 && count <= Tuning.ZipMaxEntries) return null;
             return "ZIP recusado, nada foi extraído: ele declara " + (count < 0 ? "mais itens do que cabe contar" : Format.Count(count) + " itens")
-                + ", e o PathGrid extrai ZIP com até " + Format.Count(Tuning.ZipMaxEntries) + ".";
+                + ", e o B.Explorer extrai ZIP com até " + Format.Count(Tuning.ZipMaxEntries) + ".";
         }
 
         // Vários ZIP recusados de uma vez: uma linha só, cada recusa já com o nome do seu ZIP na frente.

@@ -1,6 +1,6 @@
 using System;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // XXH64 padrão, semente 0. Append aceita pedaços de qualquer tamanho; Digest pode ser chamado a qualquer momento e não altera o estado.
     public sealed unsafe class XxHash64

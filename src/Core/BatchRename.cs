@@ -4,7 +4,7 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public enum RenameCase { Keep, Lower, Upper, Words, First }
     public enum RenameNumber { None, Start, End }

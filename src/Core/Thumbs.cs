@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Como a lista de uma aba mostra os itens.
     public enum ViewMode { Details, Medium, Large }

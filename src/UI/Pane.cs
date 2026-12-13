@@ -1,5 +1,5 @@
-using PathGrid.Core;
-using PathGrid.Shell;
+using B.Explorer.Core;
+using B.Explorer.Shell;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Timer = System.Windows.Forms.Timer;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // Um dos dois painéis: barra de endereço, lista de arquivos, caixa de filtro e linha de estado. Navega com histórico,
     // mostra "Este Computador" (CurrentPath == "") e se atualiza sozinho quando a pasta muda no disco.

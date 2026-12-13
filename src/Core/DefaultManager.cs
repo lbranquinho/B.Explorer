@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Web.Script.Serialization;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Onde "ser o gerenciador padrão" mexe. Os testes trocam a chave e os arquivos.
     public sealed class DefaultPlace
@@ -28,7 +28,7 @@ namespace PathGrid.Core
         }
     }
 
-    // Liga e desliga o PathGrid como o programa que abre pastas. Só grava em HKCU\Software\Classes. Antes de gravar,
+    // Liga e desliga o B.Explorer como o programa que abre pastas. Só grava em HKCU\Software\Classes. Antes de gravar,
     // guarda o que havia em cada chave; desligar devolve exatamente aquilo, inclusive apagando as chaves que não existiam.
     public static class DefaultManager
     {
@@ -202,7 +202,7 @@ namespace PathGrid.Core
 
         static string RescueText(List<object> keys, List<string> created)
         {
-            var sb = new StringBuilder("Windows Registry Editor Version 5.00\r\n\r\n; PathGrid: devolve as chaves de abrir pastas ao que eram antes de ele virar o padrao.\r\n\r\n");
+            var sb = new StringBuilder("Windows Registry Editor Version 5.00\r\n\r\n; B.Explorer: devolve as chaves de abrir pastas ao que eram antes de ele virar o padrao.\r\n\r\n");
             foreach (object o in keys)
             {
                 var key = (Dictionary<string, object>)o;

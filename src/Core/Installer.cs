@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Onde a instalação por usuário mexe. Os testes trocam tudo por uma pasta e uma chave próprias.
     public sealed class InstallPlace
@@ -21,9 +21,9 @@ namespace PathGrid.Core
         {
             return new InstallPlace
             {
-                Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "PathGrid"),
+                Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "B.Explorer"),
                 StartMenuDir = Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-                UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PathGrid"
+                UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\B.Explorer"
             };
         }
     }
@@ -32,10 +32,10 @@ namespace PathGrid.Core
     // próprio usuário. Sem janelas: quem chama pergunta e avisa.
     public static class Installer
     {
-        public const string ExeName = "PathGrid.exe";
-        public const string ShortcutName = "PathGrid.lnk";
+        public const string ExeName = "B.Explorer.exe";
+        public const string ShortcutName = "B.Explorer.lnk";
         public const string UninstallArg = "/uninstall";
-        public const string TextBusy = "O PathGrid está aberto e o arquivo do programa não pôde ser trocado. Feche o PathGrid e tente de novo.";
+        public const string TextBusy = "O B.Explorer está aberto e o arquivo do programa não pôde ser trocado. Feche o B.Explorer e tente de novo.";
 
         // null: não instalado. Senão a versão gravada na entrada de desinstalação ("" se a entrada não diz).
         public static string InstalledVersion(InstallPlace p)
@@ -72,9 +72,9 @@ namespace PathGrid.Core
 
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(p.UninstallKey))
             {
-                k.SetValue("DisplayName", "PathGrid");
+                k.SetValue("DisplayName", "B.Explorer");
                 k.SetValue("DisplayVersion", version ?? "");
-                k.SetValue("Publisher", "PathGrid");
+                k.SetValue("Publisher", "B.Explorer");
                 k.SetValue("DisplayIcon", p.Exe + ",0");
                 k.SetValue("InstallLocation", p.Dir);
                 k.SetValue("UninstallString", "\"" + p.Exe + "\" " + UninstallArg);
@@ -101,10 +101,10 @@ namespace PathGrid.Core
             return left;
         }
 
-        // As configurações e o registro de erros do programa. Só apaga uma pasta chamada PathGrid.
+        // As configurações e o registro de erros do programa. Só apaga uma pasta chamada B.Explorer.
         public static bool DeleteSettings(string dir)
         {
-            if (string.IsNullOrEmpty(dir) || !string.Equals(Path.GetFileName(dir.TrimEnd('\\')), "PathGrid", StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrEmpty(dir) || !string.Equals(Path.GetFileName(dir.TrimEnd('\\')), "B.Explorer", StringComparison.OrdinalIgnoreCase))
                 return false;
             try { if (Directory.Exists(dir)) Directory.Delete(dir, true); return true; }
             catch (Exception) { return false; }

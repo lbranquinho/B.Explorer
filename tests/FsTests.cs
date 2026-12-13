@@ -1,4 +1,4 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using Microsoft.Win32.SafeHandles;
 using System;
 using System.Collections.Generic;
@@ -7,7 +7,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     public static partial class Cases
     {

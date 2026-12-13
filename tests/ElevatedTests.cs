@@ -1,4 +1,4 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     public static partial class Cases
     {
@@ -18,7 +18,7 @@ namespace PathGrid.Tests
             return delegate(string exe, string file, string sha) { T.True(ElevatedWork.RunFile(file, sha, source, dest), "o resultado foi gravado"); };
         }
 
-        static string[] ElLeftovers(string dir) { return Directory.GetFiles(dir, "PathGrid-admin-*"); }
+        static string[] ElLeftovers(string dir) { return Directory.GetFiles(dir, "B.Explorer-admin-*"); }
 
         // Uma cópia de dois arquivos em que um falha com acesso negado ao gravar.
         static Job ElDeniedCopy(MemLocation m, out byte[] a, out byte[] b)
@@ -147,7 +147,7 @@ namespace PathGrid.Tests
             T.True(ElevatedRetry.TryBegin(job), "começa");
             T.True(ElevatedRetry.IsBusy(job) && !ElevatedRetry.TryBegin(job), "uma repetição de cada vez por trabalho");
             T.Eq(1, ElevatedRetry.RunningOps().Count(o => o.Title == job.Title && o.Kind == OpKind.Elevated), "conta para fechar a janela");
-            string said = ElevatedRetry.Run(job, @"C:\PathGrid.exe", dir, delegate(string exe, string f, string sha)
+            string said = ElevatedRetry.Run(job, @"C:\B.Explorer.exe", dir, delegate(string exe, string f, string sha)
             {
                 asked++;
                 file = f;
@@ -173,13 +173,13 @@ namespace PathGrid.Tests
             Job job = ElDeniedCopy(m, out a, out b);
             string dir = Path.GetTempPath();
             T.True(ElevatedRetry.TryBegin(job), "começa");
-            string said = ElevatedRetry.Run(job, @"C:\PathGrid.exe", dir, delegate { throw new Win32Exception(2); });
+            string said = ElevatedRetry.Run(job, @"C:\B.Explorer.exe", dir, delegate { throw new Win32Exception(2); });
             T.True(said.StartsWith(ElevatedRetry.TextLaunchFailed, StringComparison.Ordinal) && said.Length > ElevatedRetry.TextLaunchFailed.Length, "o motivo do Windows: " + said);
             T.Eq(1, job.PendingErrors.Count, "o erro continua");
             T.True(!ElevatedRetry.IsBusy(job) && ElLeftovers(dir).Length == 0, "nada sobra");
 
             T.True(ElevatedRetry.TryBegin(job), "de novo");
-            said = ElevatedRetry.Run(job, @"C:\PathGrid.exe", dir, delegate { });   // saiu sem gravar o resultado
+            said = ElevatedRetry.Run(job, @"C:\B.Explorer.exe", dir, delegate { });   // saiu sem gravar o resultado
             T.Eq(ElevatedRetry.TextNoResult, said, "sem resultado");
             T.Eq(1, job.PendingErrors.Count, "o erro continua");
             T.True(ElLeftovers(dir).Length == 0, "nada sobra");
@@ -193,7 +193,7 @@ namespace PathGrid.Tests
             string dir = Path.GetTempPath();
             int before = job.Journal.Count;
             T.True(ElevatedRetry.TryBegin(job), "começa");
-            string said = ElevatedRetry.Run(job, @"C:\PathGrid.exe", dir, ElInProcess(m, m));
+            string said = ElevatedRetry.Run(job, @"C:\B.Explorer.exe", dir, ElInProcess(m, m));
             T.Eq(ElevatedRetry.TextDone, said, "feito");
             T.Eq(0, job.PendingErrors.Count, "o erro saiu da lista");
             T.True(IoSame(b, m.Read(@"Y:\dst\b.txt")), "o arquivo foi copiado inteiro");
@@ -214,7 +214,7 @@ namespace PathGrid.Tests
             Job job = JobRunToEnd(JobCopy(src, m, JobDst, JobAlbumSrc));
             T.Eq(1, job.PendingErrors.Count, "um erro, da pasta");
             T.True(ElevatedRetry.TryBegin(job), "começa");
-            T.Eq(ElevatedRetry.TextDone, ElevatedRetry.Run(job, @"C:\PathGrid.exe", Path.GetTempPath(), ElInProcess(m, m)), "feito");
+            T.Eq(ElevatedRetry.TextDone, ElevatedRetry.Run(job, @"C:\B.Explorer.exe", Path.GetTempPath(), ElInProcess(m, m)), "feito");
             T.Eq(0, job.PendingErrors.Count, "sem erros");
             JobAssertCopied(m, files, JobAlbumSrc, JobAlbumDst);
         }
@@ -227,7 +227,7 @@ namespace PathGrid.Tests
             var still = new JobProbe(m);
             still.BeforeOpenWrite = path => { throw new UnauthorizedAccessException("Negado até para o administrador."); };
             T.True(ElevatedRetry.TryBegin(job), "começa");
-            string said = ElevatedRetry.Run(job, @"C:\PathGrid.exe", Path.GetTempPath(), ElInProcess(m, still));
+            string said = ElevatedRetry.Run(job, @"C:\B.Explorer.exe", Path.GetTempPath(), ElInProcess(m, still));
             T.True(said.StartsWith("1 item continua com erro, mesmo como administrador: ", StringComparison.Ordinal), said);
             T.Eq(1, job.PendingErrors.Count, "o erro continua");
             T.Eq("Negado até para o administrador.", job.PendingErrors[0].Message, "com o motivo novo");
@@ -241,7 +241,7 @@ namespace PathGrid.Tests
             byte[] a, b;
             Job job = ElDeniedCopy(m, out a, out b);
             T.True(ElevatedRetry.TryBegin(job), "começa");
-            string said = ElevatedRetry.Run(job, @"C:\PathGrid.exe", Path.GetTempPath(), delegate(string exe, string file, string sha)
+            string said = ElevatedRetry.Run(job, @"C:\B.Explorer.exe", Path.GetTempPath(), delegate(string exe, string file, string sha)
             {
                 // alguém trocou o pedido entre a pergunta do UAC e a leitura
                 var other = new ElevatedRequest();
@@ -268,7 +268,7 @@ namespace PathGrid.Tests
             T.True(job.PendingErrors[0].AccessDenied && job.PendingErrors[0].Retry == ErrorRetry.SourceLeft, "a origem ficou, por acesso negado");
             int writes = m.WriteCount;
             T.True(ElevatedRetry.TryBegin(job), "começa");
-            T.Eq(ElevatedRetry.TextDone, ElevatedRetry.Run(job, @"C:\PathGrid.exe", Path.GetTempPath(), ElInProcess(m, m)), "feito");
+            T.Eq(ElevatedRetry.TextDone, ElevatedRetry.Run(job, @"C:\B.Explorer.exe", Path.GetTempPath(), ElInProcess(m, m)), "feito");
             T.Eq(0, job.PendingErrors.Count, "sem erros");
             T.Eq(writes, m.WriteCount, "nada copiado de novo");
             T.True(m.Stat(@"X:\src\b.txt") == null, "a origem saiu");
@@ -287,7 +287,7 @@ namespace PathGrid.Tests
             byte[] novo = IoBytes(321, 9);
             m.AddFile(@"X:\src\b.txt", novo, JobTime.AddHours(1));   // mudou depois da cópia
             T.True(ElevatedRetry.TryBegin(job), "começa");
-            string said = ElevatedRetry.Run(job, @"C:\PathGrid.exe", Path.GetTempPath(), ElInProcess(m, m));
+            string said = ElevatedRetry.Run(job, @"C:\B.Explorer.exe", Path.GetTempPath(), ElInProcess(m, m));
             T.True(said.EndsWith(ElevatedWork.TextChanged, StringComparison.Ordinal), said);
             T.True(IoSame(novo, m.Read(@"X:\src\b.txt")), "a origem nova não foi apagada");
             T.Eq(1, job.PendingErrors.Count, "o erro continua");
@@ -307,7 +307,7 @@ namespace PathGrid.Tests
                 Job job = JobRunToEnd(JobDelete(src, permanent, @"X:\src\a.txt"));
                 T.True(job.PendingErrors.Count == 1 && job.PendingErrors[0].AccessDenied, "um erro de acesso negado: " + JobErrorsText(job));
                 T.True(ElevatedRetry.TryBegin(job), "começa");
-                T.Eq(ElevatedRetry.TextDone, ElevatedRetry.Run(job, @"C:\PathGrid.exe", Path.GetTempPath(), ElInProcess(m, m)), "feito");
+                T.Eq(ElevatedRetry.TextDone, ElevatedRetry.Run(job, @"C:\B.Explorer.exe", Path.GetTempPath(), ElInProcess(m, m)), "feito");
                 T.Eq(0, job.PendingErrors.Count, "sem erros");
                 T.True(m.Stat(@"X:\src\a.txt") == null, "o item saiu");
                 T.Eq(permanent ? 0 : 1, m.RecycledCount, permanent ? "de vez: nada na Lixeira" : "foi para a Lixeira");
@@ -338,7 +338,7 @@ namespace PathGrid.Tests
             var m2 = new MemLocation();
             Job job = ElDeniedCopy(m2, out a, out b);
             T.True(ElevatedRetry.TryBegin(job), "começa");
-            string said = ElevatedRetry.Run(job, @"C:\PathGrid.exe", dir, delegate(string exe, string file, string sha)
+            string said = ElevatedRetry.Run(job, @"C:\B.Explorer.exe", dir, delegate(string exe, string file, string sha)
             {
                 ElevatedRetry.CancelAll();
                 T.True(File.Exists(file + ElevatedWork.CancelSuffix), "o pedido de cancelar foi gravado ao lado");
@@ -373,15 +373,15 @@ namespace PathGrid.Tests
             var r = new ElevatedRequest();
             r.Items.Add(new ElevatedItem { Op = ElevatedItem.Copy, Source = @"X:\src\a.txt", Dest = @"Y:\dst\a.txt" });
             byte[] raw = new UTF8Encoding(false).GetBytes(r.ToJson());
-            string sha = ElevatedWork.Sha256(raw), good = "PathGrid-admin-" + Guid.NewGuid().ToString("N") + ".json";
+            string sha = ElevatedWork.Sha256(raw), good = "B.Explorer-admin-" + Guid.NewGuid().ToString("N") + ".json";
             string other = T.TempDir();
             var bad = new List<string>
             {
                 Path.Combine(other, good),                                                   // pasta errada (ainda que dentro da temporária)
                 Path.Combine(Path.GetTempPath(), "pedido-" + Guid.NewGuid().ToString("N") + ".json"),            // nome errado
-                Path.Combine(Path.GetTempPath(), "PathGrid-admin-" + Guid.NewGuid().ToString("N").ToUpperInvariant() + ".json"),   // não é o que o programa gera
-                Path.Combine(Path.GetTempPath(), "PathGrid-admin-" + Guid.NewGuid().ToString("N") + ".json.txt"),
-                Path.Combine(Path.GetTempPath(), "PathGrid-admin-" + Guid.NewGuid().ToString("N").Substring(1) + ".json")
+                Path.Combine(Path.GetTempPath(), "B.Explorer-admin-" + Guid.NewGuid().ToString("N").ToUpperInvariant() + ".json"),   // não é o que o programa gera
+                Path.Combine(Path.GetTempPath(), "B.Explorer-admin-" + Guid.NewGuid().ToString("N") + ".json.txt"),
+                Path.Combine(Path.GetTempPath(), "B.Explorer-admin-" + Guid.NewGuid().ToString("N").Substring(1) + ".json")
             };
             try
             {
@@ -423,7 +423,7 @@ namespace PathGrid.Tests
                 var r = new ElevatedRequest();
                 r.Items.Add(new ElevatedItem { Op = ElevatedItem.Copy, Source = @"X:\src\a.txt", Dest = @"Y:\dst\a.txt" });
                 byte[] raw = new UTF8Encoding(false).GetBytes(r.ToJson());
-                string file = Path.Combine(Path.GetTempPath(), "PathGrid-admin-" + Guid.NewGuid().ToString("N") + ".json");
+                string file = Path.Combine(Path.GetTempPath(), "B.Explorer-admin-" + Guid.NewGuid().ToString("N") + ".json");
                 try
                 {
                     File.WriteAllBytes(file, raw);
@@ -466,7 +466,7 @@ namespace PathGrid.Tests
             T.Throws<FormatException>(() => ElevatedRequest.FromJson("{\"policy\":\"Skip\",\"items\":[]" + new string(' ', Tuning.ElevatedJsonMaxBytes) + "}"), "texto grande demais");
 
             // e pelo arquivo: grande demais não chega a ser lido como pedido
-            string file = Path.Combine(Path.GetTempPath(), "PathGrid-admin-" + Guid.NewGuid().ToString("N") + ".json");
+            string file = Path.Combine(Path.GetTempPath(), "B.Explorer-admin-" + Guid.NewGuid().ToString("N") + ".json");
             try
             {
                 byte[] big = new byte[Tuning.ElevatedJsonMaxBytes + 1];

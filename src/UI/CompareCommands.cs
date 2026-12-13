@@ -1,10 +1,10 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // Comparar pastas: a do painel esquerdo com a do direito. As regras ficam em Core (FolderCompare); aqui só o vaivém
     // com a janela. A comparação lista e lê o disco fora da thread da interface e volta com BeginInvoke; enquanto ela

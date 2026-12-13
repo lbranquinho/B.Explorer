@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // O que os comandos de arquivo decidem antes e depois de agir: se a seleção serve, os padrões salvos e os textos da
     // barra de estado. Sem disco e sem interface, para os testes alcançarem.

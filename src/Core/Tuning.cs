@@ -1,4 +1,4 @@
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Todas as constantes de ajuste do projeto ficam aqui.
     public static class Tuning

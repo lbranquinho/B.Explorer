@@ -1,19 +1,19 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
 
-namespace PathGrid.App
+namespace B.Explorer.App
 {
     // Ser o programa que abre pastas, pela linha de comando, sem abrir a janela:
-    //   PathGrid.exe /default:on     liga (guarda antes o estado anterior e o .reg de resgate)
-    //   PathGrid.exe /default:off    desliga, devolvendo o registro ao que era
-    //   PathGrid.exe /restore        o mesmo que desligar: o resgate
+    //   B.Explorer.exe /default:on     liga (guarda antes o estado anterior e o .reg de resgate)
+    //   B.Explorer.exe /default:off    desliga, devolvendo o registro ao que era
+    //   B.Explorer.exe /restore        o mesmo que desligar: o resgate
     // Com /quiet não mostra janelas; o código de saída 0 quer dizer que deu certo.
     static class DefaultMode
     {
-        const string Title = "PathGrid";
+        const string Title = "B.Explorer";
 
         public static bool Asked(string[] args)
         {
@@ -34,11 +34,11 @@ namespace PathGrid.App
                 if (args[0].ToLowerInvariant() == "/default:on")
                 {
                     DefaultManager.TurnOn(place, Application.ExecutablePath);
-                    text = "O PathGrid passou a abrir as pastas deste usuário.\n\nPara voltar atrás: PathGrid.exe /restore, ou dois cliques em\n" + place.RescueFile;
+                    text = "O B.Explorer passou a abrir as pastas deste usuário.\n\nPara voltar atrás: B.Explorer.exe /restore, ou dois cliques em\n" + place.RescueFile;
                 }
                 else text = DefaultManager.TurnOff(place)
                     ? "O Windows voltou a abrir as pastas como antes."
-                    : "O PathGrid não estava como padrão; nada foi alterado.";
+                    : "O B.Explorer não estava como padrão; nada foi alterado.";
                 if (!quiet) MessageBox.Show(text, Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return 0;
             }
@@ -55,7 +55,7 @@ namespace PathGrid.App
         public static bool Forwarded(string raw)
         {
             if (string.IsNullOrEmpty(raw) || IsDiskPath(raw)) return false;
-            string mark = Path.Combine(Path.GetTempPath(), "PathGrid-repasse.txt");
+            string mark = Path.Combine(Path.GetTempPath(), "B.Explorer-repasse.txt");
             try
             {
                 if (File.Exists(mark) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(mark)).TotalMilliseconds < Tuning.ForwardLoopMs &&

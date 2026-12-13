@@ -8,7 +8,7 @@ using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public enum JobState { Queued, Running, Paused, WaitingDevice, Finished, Cancelled }
 

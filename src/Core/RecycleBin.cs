@@ -6,7 +6,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Por que um item não vai para a Lixeira: None (vai), PathTooLong (o lugar tem Lixeira, mas o caminho passa do
     // limite do shell) ou NoBin (o lugar não tem Lixeira).

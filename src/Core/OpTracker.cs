@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // As operações começadas pelos comandos que ainda não terminaram de vez: um trabalho conta até o fim dele ser tratado
     // (o diário entrar no desfazer), e volta a contar se rodar de novo; renomear e nova pasta contam por uma ficha até o

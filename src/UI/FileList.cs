@@ -1,5 +1,5 @@
-using PathGrid.Core;
-using PathGrid.Shell;
+using B.Explorer.Core;
+using B.Explorer.Shell;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -7,9 +7,9 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
-using SortKey = PathGrid.Core.SortKey;
+using SortKey = B.Explorer.Core.SortKey;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // A lista de arquivos de um painel: ListView virtual desenhado à mão. Mostra o que Model tinha no último Reload().
     public sealed partial class FileList : ListView, IThemed

@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Etapas da thread da interface, com nome e tempo, para explicar uma travada (meta M2). As chamadas a Begin/End/Mark só
     // existem na versão de desenvolvimento ([Conditional("DEV")]: o compilador as tira do executável normal). O vigia da M2

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public enum BackgroundEnd { StillWorking, Exit, Pending }
 
@@ -12,14 +12,14 @@ namespace PathGrid.Core
     {
         public const int TipMax = 63;   // o limite do texto de um ícone da área de notificação
         public const string TextButton = "Continuar em segundo plano";
-        public const string TextOffer = "Ou continue em segundo plano: a janela some, o ícone do PathGrid na área de notificação mostra o andamento, "
+        public const string TextOffer = "Ou continue em segundo plano: a janela some, o ícone do B.Explorer na área de notificação mostra o andamento, "
             + "e o programa sai sozinho quando tudo terminar.";
-        public const string TextHidden = "O PathGrid continua em segundo plano. Clique no ícone para abrir a janela.";
-        public const string BalloonTitle = "PathGrid";
-        public const string TextDone = "Tudo terminou. O PathGrid vai sair.";
+        public const string TextHidden = "O B.Explorer continua em segundo plano. Clique no ícone para abrir a janela.";
+        public const string BalloonTitle = "B.Explorer";
+        public const string TextDone = "Tudo terminou. O B.Explorer vai sair.";
         public const string TextPending = "Terminou com conflitos ou erros a decidir. Clique para abrir a janela.";
         public const string TextPaused = "Um trabalho está pausado. Clique para abrir a janela.";
-        public const string TextIdle = "PathGrid";
+        public const string TextIdle = "B.Explorer";
 
         // A oferta só aparece com cópia ou mover ainda rodando (não cancelado): é o que vale a pena esperar sem a janela.
         public static bool CanOffer(CloseState s)
@@ -55,13 +55,13 @@ namespace PathGrid.Core
             if (active == 0) return TextIdle;
             string how = active == 1 ? "1 trabalho" : Format.Count(active) + " trabalhos";
             string text;
-            if (paused == active) text = "PathGrid: pausado (" + how + ")";
-            else if (counting || total <= 0) text = "PathGrid: copiando (" + how + ")";
+            if (paused == active) text = "B.Explorer: pausado (" + how + ")";
+            else if (counting || total <= 0) text = "B.Explorer: copiando (" + how + ")";
             else
             {
                 // 100% só com tudo terminado: enquanto roda, no máximo 99
                 long percent = Math.Min(99, (long)(done / total * 100));
-                text = "PathGrid: " + percent + "% (" + how + ")";
+                text = "B.Explorer: " + percent + "% (" + how + ")";
             }
             return text.Length <= TipMax ? text : text.Substring(0, TipMax);
         }

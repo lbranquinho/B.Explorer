@@ -1,4 +1,4 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +7,7 @@ using System.Threading;
 using System.Windows.Forms;
 using ComDataObject = System.Runtime.InteropServices.ComTypes.IDataObject;
 
-namespace PathGrid.Shell
+namespace B.Explorer.Shell
 {
     // Arquivos na área de transferência e no arrastar, no formato que o Explorer grava e lê: FileDrop (HDROP) e
     // "Preferred DropEffect" (4 bytes). Set, TryGet e ClearIf pedem uma thread STA e podem esperar outro programa (a área

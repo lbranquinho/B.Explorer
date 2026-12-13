@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // A fila dos trabalhos. Cada trabalho começa na hora, a menos que um dispositivo dele esteja ocupado: um dispositivo
     // Exclusive (celular, pendrive, disco mecânico, rede) aceita um trabalho por vez; um Shared (SSD), até Tuning.SharedLimit.

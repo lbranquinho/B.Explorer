@@ -1,28 +1,28 @@
-# PathGrid — Fase 1 (núcleo) — Plano de implementação
+# B.Explorer — Fase 1 (núcleo) — Plano de implementação
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Entregar o PathGrid usável no dia a dia abrindo o `.exe` à mão: dois painéis, operações básicas, motor de cópia com fila, conflitos no fim, mover seguro, conferir cópia e desfazer com Ctrl+Z.
+**Goal:** Entregar o B.Explorer usável no dia a dia abrindo o `.exe` à mão: dois painéis, operações básicas, motor de cópia com fila, conflitos no fim, mover seguro, conferir cópia e desfazer com Ctrl+Z.
 
 **Architecture:** Quatro camadas com dependência só para baixo: `App` → `UI` → `Shell` → `Core`. O `Core` não tem interface e é escrito com teste primeiro; painéis e motor só falam com a interface `ILocation`, nunca direto com o disco. A fila (`CopyQueue`) é um serviço único do processo e a interface consulta o estado dos trabalhos num temporizador. Diferença em relação à seção 7 do design: a Lixeira fica no `Core`, e não no `Shell`, porque `FsLocation` depende dela e os testes compilam só o `Core`.
 
 **Tech Stack:** C# 5, .NET Framework 4.8, WinForms, `csc.exe` de `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319`, P/Invoke e COM declarados no próprio código. Sem NuGet.
 
-**Spec:** `docs/superpowers/specs/2026-12-09-pathgrid-design.md` (seções 6, 7, 8.1 a 8.3, 8.7, 10, 11, Apêndice A). Este plano cobre só a fase 1 da seção 9.
+**Spec:** `docs/superpowers/specs/2026-12-09-b-explorer-design.md` (seções 6, 7, 8.1 a 8.3, 8.7, 10, 11, Apêndice A). Este plano cobre só a fase 1 da seção 9.
 
 ## Global Constraints
 
 - Raiz do projeto: `a pasta do projeto`. Todos os caminhos abaixo são relativos a ela.
 - C# 5 apenas: sem interpolação de string, sem `?.`, sem `nameof`, sem membros com corpo de expressão. `async/await` e `Task` são permitidos.
 - Nenhuma dependência externa, nenhum pacote, nenhuma ferramenta a instalar.
-- Namespaces: `PathGrid.Core`, `PathGrid.Shell`, `PathGrid.UI`, `PathGrid` (App). `Core` não referencia `System.Windows.Forms` nem `System.Drawing`.
+- Namespaces: `B.Explorer.Core`, `B.Explorer.Shell`, `B.Explorer.UI`, `B.Explorer` (App). `Core` não referencia `System.Windows.Forms` nem `System.Drawing`.
 - Toda chamada nativa de arquivo usa o caminho longo (`PathUtil.Long`), para funcionar acima de 260 caracteres.
 - Texto da interface em português do Brasil. Números no formato pt-BR (`1.900`, `2,1 MB`).
 - Manifesto `asInvoker`: o programa não pede administrador.
 - A thread da interface nunca faz E/S de disco.
 - Nada pode ler o conteúdo de um arquivo com a marca `ItemFlags.CloudOnly`, exceto quando o usuário copia ou abre esse arquivo.
 - Constantes de ajuste ficam só em `src/Core/Tuning.cs`.
-- Compilar: `cmd /c build.cmd`. Testar: `cmd /c build.cmd test` (termina com `ALL PASS (N)` e código 0). Um teste só: `bin\PathGridTests.exe NomeDoTeste`.
+- Compilar: `cmd /c build.cmd`. Testar: `cmd /c build.cmd test` (termina com `ALL PASS (N)` e código 0). Um teste só: `bin\B.Explorer.Tests.exe NomeDoTeste`.
 - Commits locais, em português, um por tarefa, terminando com a linha `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`. Sem remoto, sem push.
 - Versão `0.1.0` em `src/App/AssemblyInfo.cs`.
 
@@ -42,7 +42,7 @@ Entradas que o design implica e que mais provavelmente pegam o usuário. Cada li
 
 ```
 build.cmd  app.manifest  .gitignore
-assets\pathgrid.ico            tools\make-icon.ps1
+assets\b-explorer.ico            tools\make-icon.ps1
 src\App\Program.cs  AssemblyInfo.cs  DevDriver.cs
 src\Core\Tuning.cs  Item.cs  Block.cs  ILocation.cs  PathUtil.cs  Format.cs
 src\Core\Native.cs                (P/Invoke de arquivo e disco)
@@ -70,10 +70,10 @@ Os testes ficam todos na classe `public static partial class Cases` (um arquivo 
 ### Task 1: Esqueleto do projeto
 
 **Files:**
-- Create: `build.cmd`, `app.manifest`, `.gitignore`, `tools\make-icon.ps1`, `assets\pathgrid.ico`, `src\App\Program.cs`, `src\App\AssemblyInfo.cs`, `src\Core\Tuning.cs`, `tests\Runner.cs`
+- Create: `build.cmd`, `app.manifest`, `.gitignore`, `tools\make-icon.ps1`, `assets\b-explorer.ico`, `src\App\Program.cs`, `src\App\AssemblyInfo.cs`, `src\Core\Tuning.cs`, `tests\Runner.cs`
 
 **Interfaces:**
-- Produces: alvos `build.cmd` (padrão → `bin\PathGrid.exe`), `test` (→ `bin\PathGridTests.exe`, executa), `dev` (→ `bin\PathGridDev.exe`, com `/define:DEV`), `bench` (→ `bin\PathGridBench.exe`). `static class T { True(bool, string); Eq(object esperado, object obtido, string); Throws<TEx>(Action, string); string TempDir() }` em `tests\Runner.cs`; `TempDir()` cria uma pasta nova em `%TEMP%\PathGridTests_<guid>` e a apaga no fim da execução. `T.Eq` compara números pelo valor (um `int` 5 é igual a um `long` 5) e o resto por `Equals`; a mensagem de falha mostra o esperado e o obtido.
+- Produces: alvos `build.cmd` (padrão → `bin\B.Explorer.exe`), `test` (→ `bin\B.Explorer.Tests.exe`, executa), `dev` (→ `bin\B.Explorer.Dev.exe`, com `/define:DEV`), `bench` (→ `bin\B.Explorer.Bench.exe`). `static class T { True(bool, string); Eq(object esperado, object obtido, string); Throws<TEx>(Action, string); string TempDir() }` em `tests\Runner.cs`; `TempDir()` cria uma pasta nova em `%TEMP%\B.Explorer.Tests_<guid>` e a apaga no fim da execução. `T.Eq` compara números pelo valor (um `int` 5 é igual a um `long` 5) e o resto por `Equals`; a mensagem de falha mostra o esperado e o obtido.
 - Produces: `static class Tuning` com `LargeFile = 16 * 1024 * 1024`, `Block = 1024 * 1024`, `PipelineBlocks = 8`, `SmallFile = 1024 * 1024`, `SmallParallel = 4`, `SharedLimit = 3`, `IdenticalToleranceSeconds = 2`, `UndoMax = 20`, `InstantDeleteMax = 20`, `ListChunk = 512`, `RecycleBatch = 200`, `TempSuffix = ".~pg.tmp"`.
 
 - [ ] **Step 1:** O repositório já existe, no ramo `fase-1`. Conferir que o `.gitignore` tem `bin/`, `.superpowers/`, `*.user`, `.vs/`.
@@ -86,17 +86,17 @@ set OPTS=/nologo /platform:x64 /optimize+ /debug- /unsafe /nowarn:1591,0649,0169
 set CORE_REFS=/r:System.dll /r:System.Core.dll /r:"%FW%\System.Web.Extensions.dll" /r:Microsoft.CSharp.dll
 padrão e dev chamam "%FW%\csc.exe" %OPTS% %REFS%; test e bench chamam com %CORE_REFS% no lugar de %REFS%
 (sem WinForms nem Drawing, para o compilador garantir a regra do Core); e mais:
-padrão: /target:winexe /out:bin\PathGrid.exe /win32manifest:app.manifest /win32icon:assets\pathgrid.ico /resource:assets\pathgrid.ico,pathgrid.ico /recurse:src\*.cs
-test:   /target:exe /out:bin\PathGridTests.exe /recurse:src\Core\*.cs /recurse:tests\*.cs   e depois  bin\PathGridTests.exe %2 %3 %4
-dev:    igual ao padrão, com /define:DEV e /out:bin\PathGridDev.exe
-bench:  /target:exe /out:bin\PathGridBench.exe /recurse:src\Core\*.cs /recurse:bench\*.cs
+padrão: /target:winexe /out:bin\B.Explorer.exe /win32manifest:app.manifest /win32icon:assets\b-explorer.ico /resource:assets\b-explorer.ico,b-explorer.ico /recurse:src\*.cs
+test:   /target:exe /out:bin\B.Explorer.Tests.exe /recurse:src\Core\*.cs /recurse:tests\*.cs   e depois  bin\B.Explorer.Tests.exe %2 %3 %4
+dev:    igual ao padrão, com /define:DEV e /out:bin\B.Explorer.Dev.exe
+bench:  /target:exe /out:bin\B.Explorer.Bench.exe /recurse:src\Core\*.cs /recurse:bench\*.cs
 ```
 
-- [ ] **Step 3:** `app.manifest` copiado de `BranksOptimizer\app.manifest`, trocando o nome para `PathGrid` e `requireAdministrator` por `asInvoker`.
-- [ ] **Step 4:** `tools\make-icon.ps1` gera `assets\pathgrid.ico` com tamanhos 16, 24, 32, 48 e 256: quadrado arredondado azul `#2F6FED` com dois retângulos brancos lado a lado. Rodar e conferir que o arquivo existe.
+- [ ] **Step 3:** `app.manifest` copiado de `BranksOptimizer\app.manifest`, trocando o nome para `B.Explorer` e `requireAdministrator` por `asInvoker`.
+- [ ] **Step 4:** `tools\make-icon.ps1` gera `assets\b-explorer.ico` com tamanhos 16, 24, 32, 48 e 256: quadrado arredondado azul `#2F6FED` com dois retângulos brancos lado a lado. Rodar e conferir que o arquivo existe.
 - [ ] **Step 5:** `tests\Runner.cs` no padrão de `BranksOptimizer\tests\Tests.cs` (reflexão sobre `Cases`, `PASS`/`FAIL` por método, `ALL PASS (N)`, código de saída). Incluir o teste `Smoke_Tuning_TempSuffix` com `T.Eq(".~pg.tmp", Tuning.TempSuffix, "sufixo")`.
-- [ ] **Step 6:** `Program.cs` abre um `Form` vazio com o título `PathGrid`.
-- [ ] **Step 7:** Rodar `cmd /c build.cmd` e `cmd /c build.cmd test`. Esperado: `OK: bin\PathGrid.exe` e `ALL PASS (1)`.
+- [ ] **Step 6:** `Program.cs` abre um `Form` vazio com o título `B.Explorer`.
+- [ ] **Step 7:** Rodar `cmd /c build.cmd` e `cmd /c build.cmd test`. Esperado: `OK: bin\B.Explorer.exe` e `ALL PASS (1)`.
 - [ ] **Step 8:** Commit `chore: esqueleto do projeto, build e executor de testes`.
 
 ### Task 2: Tipos do Core, caminhos e provedor falso
@@ -313,7 +313,7 @@ public static void Usb_ForDrive_InternalDisk_NotUsb()   // UsbSpeed.ForDrive(@"C
 - [ ] **Step 3:** Implementar `Disks` com `IOCTL_STORAGE_GET_DEVICE_NUMBER` e `IOCTL_STORAGE_QUERY_PROPERTY` (`StorageDeviceSeekPenaltyProperty` e `StorageDeviceProperty` para barramento e removível).
 - [ ] **Step 4:** Implementar `UsbSpeed.ForDrive` com este caminho: número do disco da unidade → instância do disco via `SetupDiGetClassDevs(GUID_DEVINTERFACE_DISK)` casando o número → `CM_Get_Parent` até a instância `USB\VID_...` → porta via `CM_Get_DevNode_Registry_Property(CM_DRP_ADDRESS)` → hub pai via `CM_Get_Parent` → abrir `\\?\<instância do hub com # no lugar de \>#{f18a0e88-c30c-11d0-8815-00a0c906bed8}` → os `IOCTL` e deslocamentos do Apêndice A do design (`docs\referencia\usb-portas.ps1` é a referência que funcionou). O mesmo caminho serve para um hub externo; sem hub para testar, anotar como não validado.
 - [ ] **Step 5:** Rodar. Esperado: `ALL PASS`.
-- [ ] **Step 6:** Verificação manual, se houver pendrive conectado: `bin\PathGridTests.exe Usb_RemovableDrives_ReadWithoutError` (teste que, para cada unidade removível, chama `ForDrive`, imprime o resultado e exige que não lance e que `Label` não seja vazio quando `IsUsb`; sem unidade removível, passa). Anotar o resultado em `docs\TESTES-FASE1.md`. Sem pendrive, anotar "não verificado em aparelho real".
+- [ ] **Step 6:** Verificação manual, se houver pendrive conectado: `bin\B.Explorer.Tests.exe Usb_RemovableDrives_ReadWithoutError` (teste que, para cada unidade removível, chama `ForDrive`, imprime o resultado e exige que não lance e que `Label` não seja vazio quando `IsUsb`; sem unidade removível, passa). Anotar o resultado em `docs\TESTES-FASE1.md`. Sem pendrive, anotar "não verificado em aparelho real".
 - [ ] **Step 7:** Commit `feat(core): classificação de discos e velocidade USB`.
 
 ### Task 6: Lixeira — enviar e restaurar
@@ -687,12 +687,12 @@ public static void Undo_PushEmptyJournal_Ignored()
 
 ```csharp
 public static class Settings {
-    public static string Dir;                       // padrão %AppData%\PathGrid; os testes trocam
+    public static string Dir;                       // padrão %AppData%\B.Explorer; os testes trocam
     public static string Get(string key, string def); public static void Set(string key, string value);
     public static IList<string> GetList(string key); public static void SetList(string key, IList<string> v);
 }   // chaves: theme, window, splitter, left, right, favorites, showHidden, verifyDefault, conflictDefault
 public static class Log { public static void JobDone(Job j); public static void Info(string area, string msg); public static void Error(string area, Exception ex); }
-   // %AppData%\PathGrid\logs\pathgrid.log; ao passar de 2 MB vira .old
+   // %AppData%\B.Explorer\logs\b-explorer.log; ao passar de 2 MB vira .old
 
 public enum SortKey { Name, Size, Modified, Type }
 public sealed class ListModel {
@@ -736,10 +736,10 @@ public static void Roots_ContainsSystemDrive_WithSpace()    // há uma entrada F
 
 **Interfaces:**
 - Consumes: `CopyQueue`, `JobSpec`, `FsLocation`.
-- Produces: `bin\PathGridBench.exe <pastaOrigem> <pastaDestino> [grande|pequenos|todos]`, que imprime uma tabela e sai com código 0.
+- Produces: `bin\B.Explorer.Bench.exe <pastaOrigem> <pastaDestino> [grande|pequenos|todos]`, que imprime uma tabela e sai com código 0.
 
-- [ ] **Step 1:** Implementar. O conjunto `grande` são 4 arquivos de 1 GB com dados aleatórios; `pequenos` são 10.000 arquivos de 100 KB em 100 pastas. Para cada conjunto mede, com o destino limpo a cada rodada: PathGrid (motor sem interface), `robocopy /E /J /NFL /NDL /NP` (só no `grande`) e o motor do Explorer via `IFileOperation` (`SetOperationFlags(FOF_NO_UI)`, `CopyItem`, `PerformOperations`, numa thread STA; a interface COM é declarada no próprio `Bench.cs`). Mede também M1: tempo entre `Enqueue` e o primeiro `BytesDone > 0` no conjunto `pequenos`.
-- [ ] **Step 2:** Conferir que E: e D: têm pelo menos 12 GB livres cada. Rodar `cmd /c build.cmd bench` e `bin\PathGridBench.exe E:\teste\pg-bench\src D:\teste\pg-bench\dst todos`. Esperado: tabela com MB/s e segundos para cada linha.
+- [ ] **Step 1:** Implementar. O conjunto `grande` são 4 arquivos de 1 GB com dados aleatórios; `pequenos` são 10.000 arquivos de 100 KB em 100 pastas. Para cada conjunto mede, com o destino limpo a cada rodada: B.Explorer (motor sem interface), `robocopy /E /J /NFL /NDL /NP` (só no `grande`) e o motor do Explorer via `IFileOperation` (`SetOperationFlags(FOF_NO_UI)`, `CopyItem`, `PerformOperations`, numa thread STA; a interface COM é declarada no próprio `Bench.cs`). Mede também M1: tempo entre `Enqueue` e o primeiro `BytesDone > 0` no conjunto `pequenos`.
+- [ ] **Step 2:** Conferir que E: e D: têm pelo menos 12 GB livres cada. Rodar `cmd /c build.cmd bench` e `bin\B.Explorer.Bench.exe E:\teste\pg-bench\src D:\teste\pg-bench\dst todos`. Esperado: tabela com MB/s e segundos para cada linha.
 - [ ] **Step 3:** Gravar os números em `docs\METAS-FASE1.md`, comparando com M1 (menos de 1 s), M3 (pelo menos 95% do `robocopy /J`) e M4 (tempo menor ou igual ao do Explorer; alvo 1,5 vez).
 - [ ] **Step 4:** Se M3 ou M4 não forem atingidas, ajustar só `src\Core\Tuning.cs`, repetir e registrar cada tentativa. Se continuar abaixo, registrar o número e a causa provável no mesmo arquivo e seguir (o design manda relatar, não esconder).
 - [ ] **Step 5:** Apagar `E:\teste\pg-bench` e `D:\teste\pg-bench`. Commit `feat(bench): medidor das metas M1, M3 e M4 com os números obtidos`.
@@ -750,7 +750,7 @@ public static void Roots_ContainsSystemDrive_WithSpace()    // há uma entrada F
 
 ## Bloco C — Interface
 
-A verificação das tarefas de interface usa a compilação `dev` com um condutor de teste (Tarefa 16): `bin\PathGridDev.exe /left=<pasta> /right=<pasta> [/select=<padrão>] [/do=<comando>] /shot=<arquivo.png> /exit`. Ele abre a janela, navega, executa o comando, espera a fila ficar ociosa, salva a imagem da janela e sai com código 0 (ou 1, com a mensagem em `stderr`). Quem executa a tarefa confere o resultado no disco e olha a imagem.
+A verificação das tarefas de interface usa a compilação `dev` com um condutor de teste (Tarefa 16): `bin\B.Explorer.Dev.exe /left=<pasta> /right=<pasta> [/select=<padrão>] [/do=<comando>] /shot=<arquivo.png> /exit`. Ele abre a janela, navega, executa o comando, espera a fila ficar ociosa, salva a imagem da janela e sai com código 0 (ou 1, com a mensagem em `stderr`). Quem executa a tarefa confere o resultado no disco e olha a imagem.
 
 ### Task 16: Tema, janela principal e condutor de teste
 
@@ -762,11 +762,11 @@ A verificação das tarefas de interface usa a compilação `dev` com um conduto
 - Consumes: `Settings`.
 - Produces: `Theme` (mesma API de `BranksOptimizer\src\UI\Theme.cs`: `P`, `S`, `F`, `Semi`, `Icon`, `Hq`, `FillRound`, `DrawRound`, `Glyph`, `Text`, `ApplyWindow`, `NativeTheme`, `Restyle`, `IThemed`, `Changed`), `PControl`, `PButton`, `MenuRenderer` (de `Controls\Basic.cs`). `public sealed class MainForm : Form { public Pane LeftPane, RightPane; public Pane Active { get; } public Pane Other { get; } public QueuePanel Queue; public void SetActive(Pane p); public void Status(string message); }`. Nesta tarefa `Pane` e `QueuePanel` são painéis vazios com esses nomes; ganham conteúdo nas tarefas 17, 18 e 22.
 
-- [ ] **Step 1:** Copiar `Theme.cs` e, de `Basic.cs`, `PControl`, `PButton`, `UI` e `MenuRenderer`. Trocar o namespace, remover `Wordmark`, `LogoFull`, `Logo`, `GradAt` e os gradientes (botão primário em cor sólida `P.Blue`), ler o ícone de `pathgrid.ico`.
+- [ ] **Step 1:** Copiar `Theme.cs` e, de `Basic.cs`, `PControl`, `PButton`, `UI` e `MenuRenderer`. Trocar o namespace, remover `Wordmark`, `LogoFull`, `Logo`, `GradAt` e os gradientes (botão primário em cor sólida `P.Blue`), ler o ícone de `b-explorer.ico`.
 - [ ] **Step 2:** Paleta escura: `Bg #1E1F22`, `Side #232428`, `Card #25262A`, `CardHi #2F3A55`, `Border #34363A`, `Input #1A1B1E`, `Text #E6E6E6`, `Text2 #A9ABB0`, `Text3 #8B8D93`, `Blue #2F6FED`, `Ok #3ECF6E`, `Danger #FF5A5A`, mais o campo novo `Warn #FFD166`. Paleta clara: `Bg #F3F4F6`, `Side #FFFFFF`, `Card #FFFFFF`, `CardHi #DCE7FF`, `Border #D9DCE1`, `Input #FFFFFF`, `Text #1B1D21`, `Text2 #555A63`, `Text3 #7C828C`, `Blue #2563EB`, `Ok #16A34A`, `Danger #DC2626`, `Warn #B45309`. Tema inicial: `Settings.Get("theme", "")`; vazio segue o Windows (`AppsUseLightTheme` em `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`). O botão de tema alterna e grava a escolha (`dark` ou `light`) em `theme`.
 - [ ] **Step 3:** `MainForm`: barra de comandos no topo (altura `S(44)`) com os botões `Copiar → F5`, `Mover → F6`, `Renomear F2`, `Nova pasta F7`, `Excluir` e, à direita, o botão de tema; dois `Pane` separados por uma divisória arrastável; `QueuePanel` embaixo; barra de estado de uma linha. Guarda e restaura tamanho, posição, estado maximizado e posição da divisória em `Settings` (`window`, `splitter`). Tamanho mínimo `S(900)` por `S(560)`.
 - [ ] **Step 4:** `DevDriver` (só com `#if DEV`): interpreta `/left=`, `/right=`, `/select=`, `/do=`, `/shot=`, `/exit` e `/theme=`. Nesta tarefa funcionam `/shot=`, `/exit` e `/theme=`; os demais entram nas tarefas 18 e 19. A captura da janela segue o padrão do `ShotFile` em `BranksOptimizer\src\UI\MainForm.cs`.
-- [ ] **Step 5:** Rodar `cmd /c build.cmd dev` e `bin\PathGridDev.exe /shot=bin\t16-escuro.png /exit`, depois com `/theme=light /shot=bin\t16-claro.png`. Esperado: código 0 e as duas imagens mostrando barra de comandos, dois painéis vazios e a faixa da fila, nas cores das paletas.
+- [ ] **Step 5:** Rodar `cmd /c build.cmd dev` e `bin\B.Explorer.Dev.exe /shot=bin\t16-escuro.png /exit`, depois com `/theme=light /shot=bin\t16-claro.png`. Esperado: código 0 e as duas imagens mostrando barra de comandos, dois painéis vazios e a faixa da fila, nas cores das paletas.
 - [ ] **Step 6:** Commit `feat(ui): tema, janela principal e condutor de teste`.
 
 ### Task 17: Lista de arquivos
@@ -796,7 +796,7 @@ public sealed class FileList : ListView, IThemed {
 
 - [ ] **Step 1:** Implementar a partir de `BranksOptimizer\src\UI\Controls\PList.cs`: `VirtualMode = true`, desenho próprio, altura de linha `S(26)`. Colunas `Nome`, `Tamanho`, `Data de modificação`, `Tipo`. Tamanho alinhado à direita por `Format.Size`, vazio para pastas. Data no formato `dd/MM/yyyy HH:mm` em hora local. Tipo é a extensão em maiúsculas sem o ponto, ou `Pasta`. Itens `CloudOnly` mostram o glifo de nuvem depois do nome; itens `Hidden` usam `P.Text3`. Clique no cabeçalho troca a ordenação e dispara `SortChanged`.
 - [ ] **Step 2:** `Icons.Small` usa `SHGetFileInfoW` com `SHGFI_USEFILEATTRIBUTES | SHGFI_ICON | SHGFI_SMALLICON`, em cache por extensão. Para `.exe`, `.lnk` e `.ico` devolve o ícone genérico na hora e carrega o verdadeiro numa thread, só para linhas visíveis, invalidando a linha quando chega. Nunca para itens `CloudOnly`.
-- [ ] **Step 3:** Ligar provisoriamente um `FileList` ao painel esquerdo, carregando `C:\Windows\System32` por `FsLocation` numa thread. Rodar `bin\PathGridDev.exe /shot=bin\t17.png /exit`. Esperado: a imagem mostra a lista com ícones, colunas preenchidas e pastas primeiro.
+- [ ] **Step 3:** Ligar provisoriamente um `FileList` ao painel esquerdo, carregando `C:\Windows\System32` por `FsLocation` numa thread. Rodar `bin\B.Explorer.Dev.exe /shot=bin\t17.png /exit`. Esperado: a imagem mostra a lista com ícones, colunas preenchidas e pastas primeiro.
 - [ ] **Step 4:** Verificação da meta M5: criar `E:\teste\pg-100k` com 100.000 arquivos vazios; medir com `Stopwatch` no modo `dev` o tempo entre iniciar a listagem e a primeira pintura com dados; gravar em `docs\METAS-FASE1.md`. Esperado: menos de 1 s. Se não atingir com o `ListView`, registrar o número e a causa e avisar o Leandro: a troca por um controle desenhado à mão (mesma API pública de `FileList`) vira uma tarefa extra. Apagar `E:\teste\pg-100k`.
 - [ ] **Step 5:** Commit `feat(ui): lista virtual de arquivos com ícones`.
 
@@ -831,7 +831,7 @@ public sealed class Pane : Panel, IThemed {
 - [ ] **Step 4:** Atualização automática: `FileSystemWatcher` na pasta atual; mudanças são agrupadas por 300 ms e recarregam a lista preservando seleção e rolagem. Se a pasta atual sumir, aplica a regra do Step 2.
 - [ ] **Step 5:** Filtro: digitar com a lista em foco abre a caixa de filtro no rodapé do painel e aplica `Model.Filter`; `Esc` limpa. `Ctrl+H` alterna `ShowHidden` (persistido em `showHidden`). Linha de estado do painel: `N itens`, ou `N selecionados · <tamanho>`, e nas unidades `· X livres`.
 - [ ] **Step 6:** `MainForm`: `Tab` alterna o painel ativo; o ativo tem uma linha `P.Blue` de `S(2)` no topo. Ao abrir, cada painel navega para `Settings.Get("left"/"right", "")`; ao fechar, grava. `DevDriver`: `/left=`, `/right=` e `/select=` passam a funcionar e esperam `Loaded`.
-- [ ] **Step 7:** Verificar: `bin\PathGridDev.exe /left=C:\Windows /right= /shot=bin\t18.png /exit`. Esperado: esquerda com `C:\Windows`, direita com Este Computador mostrando C:, D: e E: com espaço livre. Depois `bin\PathGridDev.exe /left=C:\pasta-que-nao-existe\x /shot=bin\t18b.png /exit`. Esperado: código 0 e o painel em `C:\`.
+- [ ] **Step 7:** Verificar: `bin\B.Explorer.Dev.exe /left=C:\Windows /right= /shot=bin\t18.png /exit`. Esperado: esquerda com `C:\Windows`, direita com Este Computador mostrando C:, D: e E: com espaço livre. Depois `bin\B.Explorer.Dev.exe /left=C:\pasta-que-nao-existe\x /shot=bin\t18b.png /exit`. Esperado: código 0 e o painel em `C:\`.
 - [ ] **Step 8:** Commit `feat(ui): painel com trilha, histórico, atualização automática e filtro`.
 
 ### Task 19: Comandos de arquivo
@@ -904,7 +904,7 @@ public static void Drop(MainForm f, Pane target, string targetDir, IList<string>
 - [ ] **Step 2:** Arrastar: `FileList` inicia `DoDragDrop` com `ForDrag` e efeitos copiar e mover. Soltar: cada painel aceita `FileDrop`; o destino é a pasta sob o cursor ou a pasta do painel. Efeito padrão: mover no mesmo volume, copiar entre volumes; `Ctrl` força copiar; `Shift` força mover. Soltar um item sobre a própria pasta de origem com efeito mover não faz nada.
 - [ ] **Step 3:** `DevDriver`: `/do=clipcopy`, `/do=clipcut` e `/do=paste`.
 - [ ] **Step 4:** Verificar: `/left=A /select=* /do=clipcopy /exit` e, no PowerShell, `Get-Clipboard -Format FileDropList` lista os arquivos de A. Depois `Set-Clipboard -Path <arquivo de fora>` e `/left=B /do=paste` → o arquivo aparece em B.
-- [ ] **Step 5:** Acrescentar ao roteiro `docs\TESTES-FASE1.md` os casos manuais: copiar no Explorer e colar no PathGrid; recortar no PathGrid e colar no Explorer; arrastar entre os painéis com e sem `Ctrl`/`Shift`; arrastar do Explorer para um painel; arrastar de um painel para a Área de Trabalho.
+- [ ] **Step 5:** Acrescentar ao roteiro `docs\TESTES-FASE1.md` os casos manuais: copiar no Explorer e colar no B.Explorer; recortar no B.Explorer e colar no Explorer; arrastar entre os painéis com e sem `Ctrl`/`Shift`; arrastar do Explorer para um painel; arrastar de um painel para a Área de Trabalho.
 - [ ] **Step 6:** Commit `feat(ui): área de transferência e arrastar e soltar compatíveis com o Explorer`.
 
 ### Task 21: Menu de botão direito do Windows
@@ -919,7 +919,7 @@ public static void Drop(MainForm f, Pane target, string targetDir, IList<string>
 - [ ] **Step 1:** Implementar com `SHParseDisplayName`, `SHBindToParent`, `IShellFolder.GetUIObjectOf(IContextMenu)`, `QueryContextMenu` com `CMF_NORMAL | CMF_EXTENDEDVERBS` quando `Shift` está pressionado, `TrackPopupMenuEx` e `InvokeCommand`. As mensagens `WM_INITMENUPOPUP`, `WM_DRAWITEM`, `WM_MEASUREITEM` e `WM_MENUCHAR` são repassadas a `IContextMenu2`/`IContextMenu3` por um `NativeWindow` temporário. Itens de pastas diferentes: usa só os da pasta do primeiro. Menu de fundo: `IShellFolder.CreateViewObject(IContextMenu)`.
 - [ ] **Step 2:** Tudo dentro de `try/catch`: se o menu do Windows falhar, registra em `Log.Error` e mostra um `ContextMenuStrip` próprio com `Abrir`, `Copiar`, `Recortar`, `Colar`, `Renomear`, `Excluir`, `Propriedades`, usando `MenuRenderer`.
 - [ ] **Step 3:** Ligar: botão direito num item (seleciona antes, se não estava selecionado) chama `ShowForItems`; no vazio chama `ShowForBackground`. Depois que o menu fecha, o painel recarrega.
-- [ ] **Step 4:** Compilar `dev` e confirmar que abre sem erro: `bin\PathGridDev.exe /left=C:\Windows /shot=bin\t21.png /exit` com código 0. O menu em si só dá para conferir à mão; acrescentar ao roteiro: botão direito em arquivo mostra `Abrir com`, `Enviar para`, `Propriedades` e as entradas do 7-Zip (se instalado); `Propriedades` abre a janela do Windows; botão direito no vazio mostra `Novo`.
+- [ ] **Step 4:** Compilar `dev` e confirmar que abre sem erro: `bin\B.Explorer.Dev.exe /left=C:\Windows /shot=bin\t21.png /exit` com código 0. O menu em si só dá para conferir à mão; acrescentar ao roteiro: botão direito em arquivo mostra `Abrir com`, `Enviar para`, `Propriedades` e as entradas do 7-Zip (se instalado); `Propriedades` abre a janela do Windows; botão direito no vazio mostra `Novo`.
 - [ ] **Step 5:** Commit `feat(shell): menu de botão direito do Windows com alternativa própria`.
 
 ### Task 22: Painel da fila
@@ -941,7 +941,7 @@ public static void Drop(MainForm f, Pane target, string targetDir, IList<string>
 - [ ] **Step 3:** Um trabalho concluído encolhe para uma linha de `S(26)` com o resumo (`Concluído: 1.900 copiados · iguais: 120 · 34 MB/s · 4 min`) e fica até ser dispensado, como manda o design. Para não acumular: o botão `Limpar concluídos`, no topo da fila, dispensa todos os que não têm conflitos nem erros, e só os 5 mais recentes desses ficam (os mais antigos são dispensados sozinhos). Os que têm conflitos ou erros ficam sempre, com `Detalhes` destacado.
 - [ ] **Step 4:** Fechar a janela com `queue.HasActive`: pergunta `Há cópias em andamento. Cancelar as cópias e sair?` com os botões `Cancelar cópias e sair` e `Continuar copiando`.
 - [ ] **Step 5:** Vigia da meta M2 (só `#if DEV`): uma thread posta um `BeginInvoke` a cada 50 ms e registra em `Log.Info("ui-stall", ...)` quando a resposta demora mais de 100 ms.
-- [ ] **Step 6:** Verificar: criar `A` com 2.000 arquivos de 1 MB; rodar `bin\PathGridDev.exe /left=A /right=B /select=* /do=copy /shot=bin\t22.png /exit`. Esperado: B completo, a imagem mostra a linha `Concluído` do trabalho e o registro não tem linhas `ui-stall`. Com `/shotAfterMs=1500`, a imagem `bin\t22-meio.png` mostra a linha do trabalho com barra, contagem e velocidade.
+- [ ] **Step 6:** Verificar: criar `A` com 2.000 arquivos de 1 MB; rodar `bin\B.Explorer.Dev.exe /left=A /right=B /select=* /do=copy /shot=bin\t22.png /exit`. Esperado: B completo, a imagem mostra a linha `Concluído` do trabalho e o registro não tem linhas `ui-stall`. Com `/shotAfterMs=1500`, a imagem `bin\t22-meio.png` mostra a linha do trabalho com barra, contagem e velocidade.
 - [ ] **Step 7:** Commit `feat(ui): painel da fila com progresso, pausa, ordem e vigia de travamento`.
 
 ### Task 23: Conflitos, erros e opções de cópia
@@ -976,7 +976,7 @@ public static void Drop(MainForm f, Pane target, string targetDir, IList<string>
 - [ ] **Step 5:** Rodar `cmd /c build.cmd`, `cmd /c build.cmd test` e `cmd /c build.cmd dev`. Esperado: os três sem erro e `ALL PASS`.
 - [ ] **Step 6:** Commit `docs: roteiro de teste, metas medidas e README da fase 1`.
 
-**Entrega da fase:** informar ao Leandro o caminho de `bin\PathGrid.exe`, os números de `docs\METAS-FASE1.md` (incluindo as metas não atingidas, se houver) e o roteiro `docs\TESTES-FASE1.md` para ele executar.
+**Entrega da fase:** informar ao Leandro o caminho de `bin\B.Explorer.exe`, os números de `docs\METAS-FASE1.md` (incluindo as metas não atingidas, se houver) e o roteiro `docs\TESTES-FASE1.md` para ele executar.
 
 ---
 

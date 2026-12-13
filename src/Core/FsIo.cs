@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Leitor e gravador do sistema de arquivos de verdade. Os dois trabalham direto no Block.Ptr pelo handle nativo,
     // e o mesmo código serve à E/S comum e à E/S sem cache (FILE_FLAG_NO_BUFFERING).

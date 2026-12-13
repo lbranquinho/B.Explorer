@@ -1,6 +1,6 @@
 using System;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public enum JobKind { Copy, Move, Delete }
     public enum ConflictPolicy { AskAtEnd, Skip, Replace, KeepBoth }

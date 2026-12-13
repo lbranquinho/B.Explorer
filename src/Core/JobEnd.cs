@@ -1,6 +1,6 @@
 using System;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Avisa uma vez cada vez que um trabalho chega ao fim (Finished ou Cancelled). Um trabalho pode terminar mais de uma
     // vez: depois de resolver conflitos ou repetir erros ele roda outra passada e termina de novo.

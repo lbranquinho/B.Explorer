@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Windows Portable Devices (WPD): a API COM do Windows para celulares e câmeras (MTP/PTP). As interfaces são
     // declaradas à mão, com os identificadores dos cabeçalhos do SDK do Windows (PortableDeviceApi.h,
@@ -384,7 +384,7 @@ namespace PathGrid.Core
             IPortableDevice dev = null;
             try
             {
-                Wpd.Check(info.SetStringValue(ref Wpd.ClientName, "PathGrid"));
+                Wpd.Check(info.SetStringValue(ref Wpd.ClientName, "B.Explorer"));
                 Wpd.Check(info.SetUnsignedIntegerValue(ref Wpd.ClientMajorVersion, 1));
                 Wpd.Check(info.SetUnsignedIntegerValue(ref Wpd.ClientMinorVersion, 0));
                 Wpd.Check(info.SetUnsignedIntegerValue(ref Wpd.ClientRevision, 0));

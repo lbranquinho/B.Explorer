@@ -1,4 +1,4 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -7,7 +7,7 @@ using System.Drawing.Drawing2D;
 using System.Text;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // Faixa da fila de cópias, embaixo da janela: uma linha por trabalho, na ordem da fila, com progresso e os botões de
     // pausar, retomar, cancelar e reordenar. Os textos e os botões de cada linha vêm de QueueRules. Um relógio relê a fila

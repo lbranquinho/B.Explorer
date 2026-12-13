@@ -1,10 +1,10 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // Renomear em lote (F2 com vários itens selecionados): as regras à esquerda e a prévia de antes e depois à direita,
     // refeita a cada mudança. As regras e os conflitos são de Core.BatchRename; aqui nada toca o disco. O botão Renomear

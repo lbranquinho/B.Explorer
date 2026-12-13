@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Um trabalho da fila, visto por quem decide se uma unidade pode ser ejetada.
     public sealed class VolumeUse

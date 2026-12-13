@@ -1,7 +1,7 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System.Collections.Generic;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     public static partial class Cases
     {

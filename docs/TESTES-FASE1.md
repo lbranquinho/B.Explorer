@@ -1,4 +1,4 @@
-# PathGrid — Roteiro de testes manuais da Fase 1
+# B.Explorer — Roteiro de testes manuais da Fase 1
 
 Versão testada (commit): ______  ·  Data: ______  ·  Testador: ______
 Windows: build ______  ·  Escala da tela: ______ %
@@ -15,11 +15,11 @@ tipo de aparelho".
 
 ## 0. Preparar
 
-- [ ] Compilar com `cmd /c .\build.cmd` e abrir `bin\PathGrid.exe`.
+- [ ] Compilar com `cmd /c .\build.cmd` e abrir `bin\B.Explorer.exe`.
 - [ ] Criar uma pasta de testes num disco interno, com alguns arquivos pequenos, uma pasta com subpastas e um arquivo
       de alguns GB (para as cópias demoradas).
 - [ ] Para a seção 4: uma pasta com 100.000 arquivos (pode ser gerada com um script; arquivos vazios bastam).
-- [ ] Anotar o registro do programa (`%APPDATA%\PathGrid\logs\pathgrid.log`) antes de começar.
+- [ ] Anotar o registro do programa (`%APPDATA%\B.Explorer\logs\b-explorer.log`) antes de começar.
 
 **Como registrar:** em cada caso, marque `[x]` se passou. Se falhou, escreva ao lado o que aconteceu e anexe a linha do
 registro. Casos marcados **não testado em aparelho real** ainda não foram feitos por ninguém: são os primeiros a fazer
@@ -260,14 +260,14 @@ deixar temporário `.~pg-<GUID>.tmp`.
     Esperado: passados 10 s a janela não fecha sozinha: pergunta "Ainda não terminou depois de 10 s:", com o que está
     preso e "Se sair agora:" (o temporário que fica e onde; a cópia pela metade). `Continuar esperando` (padrão) espera
     mais 10 s e pergunta de novo; se tudo parar nesse meio-tempo, a pergunta some e a janela fecha. `Sair assim mesmo`
-    fecha, e o registro (`%APPDATA%\PathGrid\logs\pathgrid.log`) ganha "Fechar | saiu com a operação no
+    fecha, e o registro (`%APPDATA%\B.Explorer\logs\b-explorer.log`) ganha "Fechar | saiu com a operação no
     meio: ..." e "temporário deixado: <caminho inteiro>". Conferido pelo condutor (2026-12-10), claro e escuro:
     `bin\r2-fechar-presa-claro*.png` e `bin\r2-fechar-presa-escuro*.png`.
 13. [ ] **Fechar com pendências.** Termine uma cópia com um conflito sem decidir e feche. Esperado: "1 trabalho
     terminou com conflitos ou erros sem decisão. Ao sair, essas pendências são descartadas; nenhum arquivo é apagado
     ou alterado por isso." com `Sair` e `Voltar`.
 14. [ ] **Desligar o Windows com uma cópia para pen drive lento.** Comece uma cópia de alguns GB para um pen drive
-    lento e mande desligar o Windows. Esperado: a tela de encerramento do Windows mostra o PathGrid com "Terminando
+    lento e mande desligar o Windows. Esperado: a tela de encerramento do Windows mostra o B.Explorer com "Terminando
     de cancelar cópias"; a cópia é cancelada; quando parar, a janela fecha e o Windows segue sozinho; não fica
     temporário `.~pg-<GUID>.tmp` no pen drive. Escolhendo `Desligar assim mesmo` na tela do Windows antes disso: o registro diz "o Windows
     encerrou a sessão: saiu com a operação no meio: ..." e o temporário deixado. Escolhendo `Cancelar`: a janela fica
@@ -326,8 +326,8 @@ medida em pen drive.
    `mklink link.txt alvo.txt` e copie `link.txt`. Esperado: o destino recebe um arquivo comum com o conteúdo do alvo.
 6. [ ] **Temporário órfão.** Comece a copiar um arquivo de alguns GB e encerre o programa pelo Gerenciador de Tarefas.
    Esperado: no destino fica um temporário com atributos normais (por exemplo, `<nome>.~pg-<GUID>.tmp`; versões antigas
-   deixavam `<nome>.~pg.tmp`); o Explorer o mostra, mas a lista do PathGrid esconde o formato atual (aparece com `Ctrl+H`, que mostra
-   os itens ocultos e de sistema). Para tirar, apague o temporário pelo Explorer ou pelo PathGrid com `Ctrl+H` ligado.
+   deixavam `<nome>.~pg.tmp`); o Explorer o mostra, mas a lista do B.Explorer esconde o formato atual (aparece com `Ctrl+H`, que mostra
+   os itens ocultos e de sistema). Para tirar, apague o temporário pelo Explorer ou pelo B.Explorer com `Ctrl+H` ligado.
    Se copiar o mesmo arquivo novamente, a cópia usa outro nome temporário quando o antigo já existe; o órfão não é
    truncado nem substituído.
 7. [ ] **Tirar o pen drive durante a cópia.** Esperado: a linha da fila mostra "Aguardando o dispositivo" em aviso;
@@ -402,7 +402,7 @@ só USB 3; o bit 0 dos sinalizadores da consulta V2 é que indica USB 3, e `UsbS
   apagado e o aviso continua). Outra cópia do mesmo arquivo para o mesmo lugar reserva um nome novo e não toca em
   temporário que não é dela. O nome do temporário é registrado antes de o arquivo ser criado: sair no meio nunca deixa
   um temporário sem o caminho no aviso e no registro.
-- Uma janela de Propriedades do Windows aberta antes de fechar o PathGrid fecha junto quando o processo sai (ela
+- Uma janela de Propriedades do Windows aberta antes de fechar o B.Explorer fecha junto quando o processo sai (ela
   roda dentro dele). Depois de pedir para fechar, `Alt+Enter` não abre outra.
 - Um dispositivo que ignora o cancelamento do Windows segura a janela até o dono escolher `Sair assim mesmo`.
 - Exclusão definitiva (arquivo, link ou pasta): o caminho é lido uma vez, para abrir a pasta onde o item está; dali em

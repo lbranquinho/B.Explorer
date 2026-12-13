@@ -5,7 +5,7 @@ using System.IO;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // A pausa de um trabalho. A cópia passa por Wait antes de cada bloco.
     public sealed class PauseGate

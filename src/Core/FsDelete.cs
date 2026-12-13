@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Excluir de vez no disco, sempre por handles. O caminho só é lido uma vez, para abrir a pasta onde o item está;
     // dali em diante cada item é aberto pelo nome a partir do handle da pasta que o contém, e sai pelo próprio handle.

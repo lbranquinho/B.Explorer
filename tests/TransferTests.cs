@@ -1,11 +1,11 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     // Envolve outro provedor e anota, na ordem, o que a cópia fez com leitores e gravadores.
     // Os ganchos rodam logo antes da chamada de verdade e podem lançar, para um teste falhar num ponto exato.

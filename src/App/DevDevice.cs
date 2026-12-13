@@ -1,12 +1,12 @@
 #if DEV
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace PathGrid.App
+namespace B.Explorer.App
 {
     // Aparelho de mentira do condutor de teste (/aparelho=<pasta>[:leitura][:lento]): uma pasta do disco aparece como o
     // armazenamento de um celular, atrás da mesma interface que o WPD atende. Serve para ver a janela funcionando sem

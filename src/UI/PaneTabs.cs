@@ -1,10 +1,10 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace PathGrid.UI
+namespace B.Explorer.UI
 {
     // Um lado da janela (esquerdo ou direito) com as abas dele. Cada aba é um Pane inteiro: a pasta, o histórico, a
     // ordem, a seleção, a rolagem, o filtro e uma busca em andamento são dela, e continuam como estavam enquanto outra

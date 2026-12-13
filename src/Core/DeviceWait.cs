@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // A espera de um trabalho por um dispositivo que saiu do ar: a ação que falhou é repetida quando ele volta.
     sealed class DeviceWait

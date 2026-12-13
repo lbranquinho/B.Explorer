@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     public sealed class DeviceInfo
     {

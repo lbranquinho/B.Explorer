@@ -1,15 +1,15 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     public static partial class Cases
     {
         public static void SingleInstance_SecondIsRefused_AndItsMessageArrives()
         {
-            string name = "PathGrid-teste-" + Guid.NewGuid().ToString("N");
+            string name = "B.Explorer-teste-" + Guid.NewGuid().ToString("N");
             var got = new List<string>();
             var arrived = new SemaphoreSlim(0);
             using (var first = new SingleInstance(name))
@@ -37,7 +37,7 @@ namespace PathGrid.Tests
         // Quem liga no canal e não diz nada não prende o canal: a mensagem seguinte ainda chega.
         public static void SingleInstance_SilentCaller_DoesNotBlockTheChannel()
         {
-            string name = "PathGrid-teste-" + Guid.NewGuid().ToString("N");
+            string name = "B.Explorer-teste-" + Guid.NewGuid().ToString("N");
             var arrived = new SemaphoreSlim(0);
             using (var first = new SingleInstance(name))
             {

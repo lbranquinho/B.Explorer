@@ -1,8 +1,8 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 
-namespace PathGrid.Tests
+namespace B.Explorer.Tests
 {
     public static partial class Cases
     {
@@ -30,27 +30,27 @@ namespace PathGrid.Tests
 
         public static void Background_Tip_ProgressOfActiveJobs_FitsTheIcon()
         {
-            T.Eq("PathGrid", BackgroundRules.Tip(null), "sem trabalhos");
-            T.Eq("PathGrid", BackgroundRules.Tip(new List<JobProgress> { new JobProgress { State = JobState.Finished, BytesDone = 5, BytesTotal = 5 } }), "só terminados");
+            T.Eq("B.Explorer", BackgroundRules.Tip(null), "sem trabalhos");
+            T.Eq("B.Explorer", BackgroundRules.Tip(new List<JobProgress> { new JobProgress { State = JobState.Finished, BytesDone = 5, BytesTotal = 5 } }), "só terminados");
             var one = new JobProgress { State = JobState.Running, BytesDone = 420, BytesTotal = 1000 };
-            T.Eq("PathGrid: 42% (1 trabalho)", BackgroundRules.Tip(new List<JobProgress> { one }), "um trabalho");
+            T.Eq("B.Explorer: 42% (1 trabalho)", BackgroundRules.Tip(new List<JobProgress> { one }), "um trabalho");
             var two = new List<JobProgress>
             {
                 one, new JobProgress { State = JobState.Queued, BytesDone = 0, BytesTotal = 3000 },
                 new JobProgress { State = JobState.Finished, BytesDone = 9000, BytesTotal = 9000 }, new JobProgress { State = JobState.Cancelled, BytesTotal = 9000 }, null
             };
-            T.Eq("PathGrid: 10% (2 trabalhos)", BackgroundRules.Tip(two), "soma só os que ainda rodam");
-            T.Eq("PathGrid: 99% (1 trabalho)", BackgroundRules.Tip(new List<JobProgress> { new JobProgress { State = JobState.Running, BytesDone = 1000, BytesTotal = 1000 } }),
+            T.Eq("B.Explorer: 10% (2 trabalhos)", BackgroundRules.Tip(two), "soma só os que ainda rodam");
+            T.Eq("B.Explorer: 99% (1 trabalho)", BackgroundRules.Tip(new List<JobProgress> { new JobProgress { State = JobState.Running, BytesDone = 1000, BytesTotal = 1000 } }),
                 "100% só depois de terminar");
-            T.Eq("PathGrid: copiando (1 trabalho)", BackgroundRules.Tip(new List<JobProgress> { new JobProgress { State = JobState.Running, Counting = true, BytesDone = 5, BytesTotal = 10 } }),
+            T.Eq("B.Explorer: copiando (1 trabalho)", BackgroundRules.Tip(new List<JobProgress> { new JobProgress { State = JobState.Running, Counting = true, BytesDone = 5, BytesTotal = 10 } }),
                 "ainda contando: sem porcentagem");
-            T.Eq("PathGrid: copiando (1 trabalho)", BackgroundRules.Tip(new List<JobProgress> { new JobProgress { State = JobState.Queued } }), "total desconhecido");
-            T.Eq("PathGrid: pausado (1 trabalho)", BackgroundRules.Tip(new List<JobProgress> { new JobProgress { State = JobState.Paused, BytesDone = 1, BytesTotal = 2 } }), "tudo pausado");
+            T.Eq("B.Explorer: copiando (1 trabalho)", BackgroundRules.Tip(new List<JobProgress> { new JobProgress { State = JobState.Queued } }), "total desconhecido");
+            T.Eq("B.Explorer: pausado (1 trabalho)", BackgroundRules.Tip(new List<JobProgress> { new JobProgress { State = JobState.Paused, BytesDone = 1, BytesTotal = 2 } }), "tudo pausado");
             var many = new List<JobProgress>();
             for (int i = 0; i < 1234567; i += 1000) many.Add(new JobProgress { State = JobState.Running, BytesDone = long.MaxValue / 4000, BytesTotal = long.MaxValue / 2000 });
             string tip = BackgroundRules.Tip(many);
             T.True(tip.Length <= BackgroundRules.TipMax, "cabe no ícone: " + tip.Length);
-            T.Eq("PathGrid: 50% (1.235 trabalhos)", tip, "números grandes não estouram");
+            T.Eq("B.Explorer: 50% (1.235 trabalhos)", tip, "números grandes não estouram");
             T.True(BackgroundRules.AnyPaused(new List<JobProgress> { one, new JobProgress { State = JobState.Paused } }) && !BackgroundRules.AnyPaused(two) && !BackgroundRules.AnyPaused(null), "AnyPaused");
         }
 

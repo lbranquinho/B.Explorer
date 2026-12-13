@@ -1,7 +1,7 @@
-# Gera assets\pathgrid.ico (16, 24, 32, 48, 256; entradas PNG).
+# Gera assets\b-explorer.ico (16, 24, 32, 48, 256; entradas PNG).
 Add-Type -AssemblyName System.Drawing
 $root = Split-Path -Parent $PSScriptRoot
-$out = Join-Path $root 'assets\pathgrid.ico'
+$out = Join-Path $root 'assets\b-explorer.ico'
 New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
 
 function New-Png([int]$s) {

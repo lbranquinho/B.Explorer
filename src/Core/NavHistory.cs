@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PathGrid.Core
+namespace B.Explorer.Core
 {
     // Histórico de voltar/avançar de um painel. Cada entrada lembra o item que tinha o foco quando se saiu dela.
     // Só a thread da interface usa; sem trava.

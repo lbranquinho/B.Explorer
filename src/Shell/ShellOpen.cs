@@ -1,11 +1,11 @@
-using PathGrid.Core;
+using B.Explorer.Core;
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 
-namespace PathGrid.Shell
+namespace B.Explorer.Shell
 {
     // Abrir com o programa padrão do Windows, a janela de propriedades e o destino de um atalho. Tudo aqui toca o disco
     // ou o shell: chame fora da thread da interface, numa thread STA (o shell espera STA para ShellExecuteEx).
