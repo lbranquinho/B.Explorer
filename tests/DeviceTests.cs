@@ -329,9 +329,9 @@ namespace B.Explorer.Tests
             T.Eq(DevDate, File.GetLastWriteTimeUtc(Path.Combine(dest, "vazio.dat")), "com a data do aparelho");
         }
 
-        // O cabo sai no meio do segundo arquivo: o trabalho termina (não fica esperando o aparelho), cada item que
-        // faltava tem o erro que diz o que houve, o que já tinha chegado fica e nenhum temporário sobra.
-        public static void Device_Copy_UnpluggedMidway_ClearErrorNoTemp()
+        // O cabo sai no meio do segundo arquivo: o trabalho espera o aparelho voltar, como faz com um disco. Nada vira
+        // erro, o que já tinha chegado fica, nenhum temporário sobra; quando o cabo volta, a cópia segue do que faltava.
+        public static void Device_Copy_UnpluggedMidway_WaitsThenResumes()
         {
             FakeDevice fake;
             string storage;
@@ -343,29 +343,450 @@ namespace B.Explorer.Tests
             fake.PullAfterBytes = a.Length + Tuning.Block + 5000;   // dentro de b, depois de um bloco inteiro já gravado
 
             string dest = T.TempDir();
-            Stopwatch sw = Stopwatch.StartNew();
-            Job job = DevCopy(loc, FsLocation.Instance, dest, ConflictPolicy.AskAtEnd,
-                DevStore + @"\a.bin", DevStore + @"\b.bin", DevStore + @"\c.bin");
-            JobProgress p = job.Snapshot();
-            T.Eq(JobState.Finished, p.State, "terminou sem esperar o aparelho");
-            T.True(sw.ElapsedMilliseconds < Tuning.DevicePollMs, "e logo: " + sw.ElapsedMilliseconds + " ms");
-            T.Eq(2, p.Errors, "os dois que faltavam viraram erro: " + DevErrors(job));
-            foreach (ItemError e in job.PendingErrors)
+            var job = new Job(new JobSpec
             {
-                T.Eq(DeviceRules.TextGone, e.Message, "o erro diz o que houve (" + e.Source.Name + ")");
-                T.True(!e.AccessDenied, "não é acesso negado: repetir como administrador não aparece");
-            }
+                Kind = JobKind.Copy, Source = loc, Dest = FsLocation.Instance, DestDir = dest, Policy = ConflictPolicy.AskAtEnd,
+                SourcePaths = new List<string> { DevStore + @"\a.bin", DevStore + @"\b.bin", DevStore + @"\c.bin" }
+            });
+            List<JobState> states = JobStates(job);
+            JobRunner r = JobStart(job);
+            JobAwait(r, JobState.WaitingDevice, "espera o aparelho voltar");
+            T.Eq(JobTextDeviceGone, job.Snapshot().Warning, "o aviso diz o que houve");
+            T.Eq(0, job.PendingErrors.Count, "a saída do cabo não vira erro");
             T.Eq("a.bin", string.Join("|", new List<string>(Directory.GetFiles(dest)).ConvertAll(Path.GetFileName)),
                 "só o que chegou inteiro; nenhum temporário");
             T.True(IoSame(a, File.ReadAllBytes(Path.Combine(dest, "a.bin"))), "o que chegou está inteiro");
-            T.Eq(0, p.TempsLeft.Count, "nenhum temporário registrado como sobra");
             T.Eq(0, fake.OpenStreams, "fluxos fechados");
-            T.Eq(0, BlockPool.Outstanding, "nenhum bloco ficou para trás");
             // o aparelho saiu: a lista de aparelhos fica vazia e o caminho dele não existe mais
             T.Eq("", DevNames(loc, "aparelho:"), "sem aparelhos");
             T.Eq(null, loc.Stat(DevRoot), "o aparelho não existe mais");
             T.Throws<DeviceGoneException>(() => loc.Stat(DevStore), "e o que há dentro dele diz que ele saiu");
             T.Eq("aparelho:", PathUtil.NearestExisting(loc, DevStore + @"\DCIM"), "o painel volta para a lista de aparelhos");
+            T.True(!loc.IsOnline(DevStore + @"\b.bin"), "fora do ar");
+            T.True(loc.IsOnline("aparelho:"), "a lista de aparelhos está sempre lá");
+
+            fake.PullAfterBytes = -1;
+            fake.Plugged = true;   // o cabo voltou
+            JobFinish(r);
+            JobProgress p = job.Snapshot();
+            T.Eq(JobState.Finished, p.State, "termina quando o aparelho volta");
+            T.Eq("", DevErrors(job), "sem erros");
+            T.Eq(3, p.Copied, "os três copiados");
+            T.Eq(p.BytesTotal, p.BytesDone, "nenhum byte contado duas vezes");
+            T.True(IoSame(b, File.ReadAllBytes(Path.Combine(dest, "b.bin"))), "o do meio chegou inteiro");
+            T.True(IoSame(c, File.ReadAllBytes(Path.Combine(dest, "c.bin"))), "e o último");
+            T.Eq(3, Directory.GetFiles(dest).Length, "nenhum temporário");
+            T.Eq(0, p.TempsLeft.Count, "nenhum temporário registrado como sobra");
+            T.Eq("Running,WaitingDevice,Running,Finished", JobStateText(states), "estados");
+            T.Eq(0, fake.OpenStreams, "fluxos fechados no fim");
+            T.Eq(0, fake.Collisions, "nenhum pedido com um arquivo aberto");
+            T.Eq(0, BlockPool.Outstanding, "nenhum bloco ficou para trás");
+        }
+
+        // O iPhone bloqueia a tela no meio: ele continua na lista do Windows, mas todo pedido falha com "inacessível"
+        // (0x80070141). Isso não pode virar um erro em cada arquivo que faltava (foram 365 de uma vez): o trabalho
+        // espera o aparelho voltar a responder e segue.
+        public static void Device_Copy_UnreachableMidway_WaitsUntilItAnswers()
+        {
+            FakeDevice fake;
+            string storage;
+            DeviceLocation loc = DevNew(out fake, out storage);
+            var data = new List<byte[]>();
+            var paths = new List<string>();
+            for (int i = 0; i < 6; i++)
+            {
+                data.Add(IoBytes(150000 + i, i));
+                fake.AddFile(storage, "f" + i + ".bin", data[i], DevDate);
+                paths.Add(DevStore + @"\f" + i + ".bin");
+            }
+            fake.LockAfterBytes = 2 * 150000 + 70000;   // no meio do terceiro
+
+            string dest = T.TempDir();
+            var job = new Job(new JobSpec
+            {
+                Kind = JobKind.Copy, Source = loc, Dest = FsLocation.Instance, DestDir = dest, Policy = ConflictPolicy.AskAtEnd, SourcePaths = paths
+            });
+            JobRunner r = JobStart(job);
+            JobAwait(r, JobState.WaitingDevice, "espera o aparelho voltar a responder");
+            T.Eq(0, job.PendingErrors.Count, "nenhum arquivo virou erro");
+            T.Eq(2, Directory.GetFiles(dest).Length, "os dois que chegaram, sem temporário");
+            T.True(DevNames(loc, "aparelho:") != "", "o aparelho continua na lista");
+            T.True(!loc.IsOnline(paths[3]), "mas não está no ar: não responde");
+
+            fake.LockAfterBytes = -1;
+            fake.Locked = false;   // a tela foi desbloqueada
+            JobFinish(r);
+            T.Eq("", DevErrors(job), "sem erros");
+            T.Eq(6, job.Snapshot().Copied, "todos copiados");
+            for (int i = 0; i < 6; i++)
+                T.True(IoSame(data[i], File.ReadAllBytes(Path.Combine(dest, "f" + i + ".bin"))), "conteúdo de f" + i);
+            T.Eq(0, fake.OpenStreams, "fluxos fechados");
+            T.Eq(0, fake.Collisions, "nenhum pedido com um arquivo aberto");
+        }
+
+        // O iPhone reiniciou a conexão e pergunta "Confiar neste computador?". Ele continua na lista, mas o armazenamento
+        // de antes não vale mais (0x80042008). Visto de verdade: cada item da cópia virou erro na hora, 607 em 6 s, porque
+        // o identificador velho do armazenamento ficava guardado e era pedido de novo a cada item. Tem de esperar o
+        // "Confiar", como espera a tela desbloquear, e continuar.
+        public static void Device_Copy_TrustAskedMidway_WaitsUntilTrusted()
+        {
+            FakeDevice fake;
+            string storage;
+            DeviceLocation loc = DevNew(out fake, out storage);
+            var data = new List<byte[]>();
+            var paths = new List<string>();
+            for (int i = 0; i < 6; i++)
+            {
+                data.Add(IoBytes(150000 + i, i + 40));
+                fake.AddFile(storage, "f" + i + ".bin", data[i], DevDate);
+                paths.Add(DevStore + @"\f" + i + ".bin");
+            }
+            fake.UntrustAfterBytes = 2 * 150000 + 70000;   // no meio do terceiro
+
+            string dest = T.TempDir();
+            var job = new Job(new JobSpec
+            {
+                Kind = JobKind.Copy, Source = loc, Dest = FsLocation.Instance, DestDir = dest, Policy = ConflictPolicy.AskAtEnd, SourcePaths = paths
+            });
+            JobRunner r = JobStart(job);
+            JobAwait(r, JobState.WaitingDevice, "espera o Confiar");
+            T.Eq(0, job.PendingErrors.Count, "nenhum arquivo virou erro");
+            T.Eq(2, Directory.GetFiles(dest).Length, "os dois que chegaram, sem temporário");
+            T.True(!loc.IsOnline(paths[3]), "na lista, mas sem armazenamento: não está no ar");
+
+            fake.UntrustAfterBytes = -1;
+            fake.Untrusted = false;   // tocou em Confiar
+            JobFinish(r);
+            T.Eq("", DevErrors(job), "sem erros");
+            T.Eq(6, job.Snapshot().Copied, "todos copiados");
+            for (int i = 0; i < 6; i++)
+                T.True(IoSame(data[i], File.ReadAllBytes(Path.Combine(dest, "f" + i + ".bin"))), "conteúdo de f" + i);
+            T.Eq(0, fake.OpenStreams, "fluxos fechados");
+        }
+
+        // O caminho do registro: a listagem do armazenamento guardada, e uma pasta ainda não lida dentro dele.
+        public static void Device_List_TrustAsked_IsAwayAndForgetsTheStorage()
+        {
+            FakeDevice fake;
+            string storage;
+            DeviceLocation loc = DevNew(out fake, out storage);
+            string fotos = fake.AddDir(storage, "Fotos");
+            fake.AddFile(fotos, "a.jpg", new byte[] { 1, 2, 3 }, DevDate);
+            T.Eq("Fotos\\", DevNames(loc, DevStore), "lido antes");
+
+            fake.Untrusted = true;
+            bool gone = false;
+            try { DevList(loc, DevStore + @"\Fotos"); }
+            catch (DeviceGoneException) { gone = true; }
+            T.True(gone, "0x80042008 é o aparelho fora, não erro da pasta");
+            T.True(!loc.IsOnline(DevStore + @"\Fotos"), "fora até confiar");
+
+            fake.Untrusted = false;
+            T.True(loc.IsOnline(DevStore + @"\Fotos"), "de volta depois do Confiar");
+            T.Eq("a.jpg", DevNames(loc, DevStore + @"\Fotos"), "a pasta é lida de novo");
+        }
+
+        // ---- uma coisa de cada vez ----
+
+        // O aparelho de verdade faz uma transferência de cada vez: com um arquivo aberto, a lista de outra pasta é
+        // recusada ("ocupado"), e foi insistir nisso que quebrou a cópia do iPhone. Aqui a listagem e a leitura são
+        // lentas e se cruzam o tempo todo, com o painel relendo uma pasta ao mesmo tempo: nenhum pedido pode chegar ao
+        // aparelho com um arquivo aberto, nada falha, e a cópia começa antes de a listagem acabar.
+        public static void Device_Copy_ListingNeverCrossesAnOpenFile()
+        {
+            FakeDevice fake;
+            string storage;
+            DeviceLocation loc = DevNew(out fake, out storage);
+            var data = new Dictionary<string, byte[]>();
+            var roots = new List<string>();
+            for (int d = 0; d < 8; d++)
+            {
+                string dir = fake.AddDir(storage, "p" + d);
+                roots.Add(DevStore + @"\p" + d);
+                for (int f = 0; f < 10; f++)
+                {
+                    // um arquivo de vários blocos e um grande (lido por outra thread) no meio dos pequenos
+                    int size = d == 1 && f == 2 ? Tuning.LargeFile + 12345 : f == 4 ? 2 * Tuning.Block + 777 : 2000 + 900 * f + d;
+                    byte[] bytes = IoBytes(size, d * 16 + f);
+                    data[@"p" + d + @"\f" + f + ".bin"] = bytes;
+                    fake.AddFile(dir, "f" + f + ".bin", bytes, DevDate);
+                }
+            }
+            fake.DescribeDelayMs = 5;
+            fake.ReadDelayMs = 1;
+            fake.ReadChunk = 256 * 1024;
+
+            // o painel relendo uma pasta do aparelho durante a cópia
+            bool stop = false;
+            int reloads = 0;
+            Exception panel = null;
+            var reloader = new Thread(delegate()
+            {
+                while (!Volatile.Read(ref stop))
+                {
+                    try
+                    {
+                        DevList(loc, DevStore + @"\p3");
+                        Interlocked.Increment(ref reloads);
+                    }
+                    catch (Exception ex) { panel = ex; }
+                    Thread.Sleep(3);
+                }
+            });
+            reloader.IsBackground = true;
+            reloader.Start();
+
+            string dest = T.TempDir();
+            Job job;
+            try { job = DevCopy(loc, FsLocation.Instance, dest, ConflictPolicy.AskAtEnd, roots.ToArray()); }
+            finally
+            {
+                Volatile.Write(ref stop, true);
+                reloader.Join();
+            }
+            T.Eq("", DevErrors(job), "sem erros");
+            T.Eq(0, fake.Collisions, "nenhum pedido chegou ao aparelho com um arquivo aberto");
+            T.True(panel == null, "a releitura do painel não falha: " + panel);
+            T.True(reloads > 0, "e andou durante a cópia: " + reloads);
+            T.Eq(80, job.Snapshot().Copied, "todos copiados");
+            foreach (KeyValuePair<string, byte[]> kv in data)
+                T.True(IoSame(kv.Value, File.ReadAllBytes(Path.Combine(dest, kv.Key))), "conteúdo de " + kv.Key);
+            T.True(fake.FoldersListedAtFirstOpen >= 0 && fake.FoldersListedAtFirstOpen < 10,
+                "o primeiro arquivo abriu antes de o aparelho inteiro ser listado: " + fake.FoldersListedAtFirstOpen + " de 10 pastas");
+            T.Eq(0, fake.OpenStreams, "fluxos fechados");
+
+            // a segunda cópia pula os iguais sem abrir nenhum arquivo
+            int opens = fake.Opens;
+            Job again = DevCopy(loc, FsLocation.Instance, dest, ConflictPolicy.AskAtEnd, roots.ToArray());
+            T.Eq("", DevErrors(again), "segunda cópia sem erros");
+            T.Eq(80, again.Snapshot().Identical, "os 80 pulados como iguais");
+            T.Eq(opens, fake.Opens, "sem abrir nenhum arquivo");
+            T.Eq(0, fake.Collisions, "e sem cruzar nada");
+        }
+
+        // Quem tem um arquivo aberto tem a vez: a lista de outra pasta espera o arquivo fechar, em vez de chegar ao
+        // aparelho e ser recusada.
+        public static void Device_Read_OpenFile_HoldsTheTurnUntilClosed()
+        {
+            FakeDevice fake;
+            string storage;
+            DeviceLocation loc = DevNew(out fake, out storage);
+            fake.AddFile(storage, "a.bin", IoBytes(300000, 1), DevDate);
+            string other = fake.AddDir(storage, "outra");
+            fake.AddFile(other, "b.bin", IoBytes(10, 2), DevDate);
+            string names = null;
+            Exception failure = null;
+            Thread lister;
+            using (IReader r = loc.OpenRead(DevStore + @"\a.bin", 0, false))
+            {
+                lister = new Thread(delegate()
+                {
+                    try { names = DevNames(loc, DevStore + @"\outra"); }
+                    catch (Exception ex) { failure = ex; }
+                });
+                lister.IsBackground = true;
+                lister.Start();
+                T.True(!lister.Join(300), "a lista espera enquanto o arquivo está aberto");
+                T.Eq(0, fake.Collisions, "e não chega ao aparelho");
+                // quem tem a vez continua podendo consultar (o gravador olha a pasta dele antes de concluir)
+                T.True(loc.Stat(DevStore + @"\a.bin") != null, "a thread do arquivo aberto não espera por si mesma");
+            }
+            T.True(lister.Join(5000), "fechado o arquivo, a lista anda");
+            T.True(failure == null, "sem falha: " + failure);
+            T.Eq("b.bin", names, "e traz a pasta");
+            T.Eq(0, fake.Collisions, "nenhum pedido com o arquivo aberto");
+
+            // esperar a vez respeita o cancelamento
+            using (IReader r = loc.OpenRead(DevStore + @"\a.bin", 0, false))
+            using (var cts = new CancellationTokenSource(150))
+            {
+                Stopwatch sw = Stopwatch.StartNew();
+                Exception cancelled = null;
+                var t = new Thread(delegate()
+                {
+                    try { loc.List(DevStore + @"\outra", delegate { }, cts.Token); }
+                    catch (Exception ex) { cancelled = ex; }
+                });
+                t.IsBackground = true;
+                t.Start();
+                T.True(t.Join(5000), "a espera termina com o cancelamento");
+                T.True(cancelled is OperationCanceledException, "com OperationCanceledException: " + cancelled);
+                T.True(sw.ElapsedMilliseconds < 3000, "logo: " + sw.ElapsedMilliseconds + " ms");
+            }
+        }
+
+        // O iPhone anuncia uma foto (uma edição, IMG_E....JPG) e não manda o conteúdo: o fluxo vem vazio e, fechado,
+        // deixa o aparelho fora de ordem para os pedidos seguintes. O arquivo é erro só dele, não é pedido de novo, e
+        // os outros da pasta chegam inteiros: os pedidos que têm de falhar são gastos com um arquivo já lido, e o
+        // aparelho ganha o tempo de silêncio antes de a cópia seguir.
+        public static void Device_Copy_FileTheDeviceDoesNotDeliver_OnlyItFails()
+        {
+            for (int round = 0; round < 2; round++)
+            {
+                FakeDevice fake;
+                string storage;
+                DeviceLocation loc = DevNew(out fake, out storage);
+                loc.SettleMs = 500;
+                var log = new List<string>();
+                loc.ErrorLog = delegate(string line) { lock (log) log.Add(line); };
+                string dir = fake.AddDir(storage, "fotos");
+                var data = new Dictionary<string, byte[]>();
+                // rodada 0: o que não vem está no meio; rodada 1: é o primeiro (nenhum arquivo lido antes dele)
+                string[] names = round == 0 ? new[] { "a.jpg", "b.jpg", "x.jpg", "c.jpg", "d.jpg" } : new[] { "x.jpg", "c.jpg", "d.jpg", "e.jpg" };
+                for (int i = 0; i < names.Length; i++)
+                {
+                    byte[] bytes = IoBytes(3000 + 500 * i, i);
+                    string id = fake.AddFile("id-" + i, dir, names[i], bytes, DevDate);
+                    if (names[i] == "x.jpg") fake.Phantom.Add(id);
+                    else data[names[i]] = bytes;
+                }
+                string dest = T.TempDir();
+                Job job = DevCopy(loc, FsLocation.Instance, dest, ConflictPolicy.AskAtEnd, DevStore + @"\fotos");
+                JobProgress p = job.Snapshot();
+                string what = "rodada " + round + ": ";
+                T.Eq(DeviceRules.TextNotDelivered, DevErrors(job), what + "um erro, o do arquivo que não veio");
+                T.Eq("x.jpg", job.PendingErrors[0].Source.Name, what + "no item certo");
+                T.Eq(data.Count, p.Copied, what + "os outros copiados");
+                foreach (KeyValuePair<string, byte[]> kv in data)
+                    T.True(IoSame(kv.Value, File.ReadAllBytes(Path.Combine(dest, "fotos", kv.Key))), what + "conteúdo de " + kv.Key);
+                T.Eq(data.Count, Directory.GetFiles(Path.Combine(dest, "fotos")).Length, what + "nada do que não veio, nenhum temporário");
+                T.Eq(1, fake.PhantomOpens, what + "pedido uma vez só (cada pedido tira o aparelho de ordem)");
+                T.True(log.Count >= 1 && log[0].StartsWith("ler (vieram 0 de ", StringComparison.Ordinal) && log[0].Contains("| 0x80070026 | " + DevStore + @"\fotos\x.jpg | "),
+                    what + "no registro: " + (log.Count == 0 ? "(nada)" : log[0]));
+                T.Eq(0, fake.OpenStreams, what + "fluxos fechados");
+                T.Eq(0, fake.Collisions, what + "nenhum pedido com um arquivo aberto");
+            }
+        }
+
+        // Depois de um arquivo que o aparelho não entregou, o trabalho espera ele se acertar, e diz isso: não é o
+        // "aguardando o dispositivo" de quando o cabo sai (visto no iPhone: parecia travado, com o aparelho na mão).
+        public static void Device_Copy_NotDelivered_WaitSaysWhy()
+        {
+            FakeDevice fake;
+            string storage;
+            DeviceLocation loc = DevNew(out fake, out storage);
+            loc.SettleMs = 3000;
+            string dir = fake.AddDir(storage, "fotos");
+            fake.AddFile("id-0", dir, "a.jpg", IoBytes(3000, 1), DevDate);
+            fake.Phantom.Add(fake.AddFile("id-1", dir, "IMG_E1453.JPG", IoBytes(3000, 2), DevDate));
+            fake.AddFile("id-2", dir, "c.jpg", IoBytes(3000, 3), DevDate);
+            var job = new Job(new JobSpec
+            {
+                Kind = JobKind.Copy, Source = loc, Dest = FsLocation.Instance, DestDir = T.TempDir(), Policy = ConflictPolicy.AskAtEnd,
+                SourcePaths = new List<string> { DevStore + @"\fotos" }
+            });
+            JobRunner r = JobStart(job);
+            string seen = null;
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < 10000)
+            {
+                JobProgress p = job.Snapshot();
+                if (p.State == JobState.WaitingDevice && p.Warning != null && p.Warning.Contains("IMG_E1453.JPG"))
+                {
+                    seen = p.Warning;
+                    break;
+                }
+                if (p.State == JobState.Finished) break;
+                Thread.Sleep(10);
+            }
+            JobFinish(r);
+            T.True(seen != null, "a espera diz qual arquivo não veio: " + job.Snapshot().Warning);
+            T.True(seen.Contains("se acertar") && System.Text.RegularExpressions.Regex.IsMatch(seen, @"\(\d+ s\)"), "e quanto falta: " + seen);
+            T.Eq(DeviceRules.TextNotDelivered, DevErrors(job), "o erro é só dele");
+            T.Eq(2, job.Snapshot().Copied, "os outros copiados");
+        }
+
+        // Um item que o aparelho não deixa consultar (no iPhone, um objeto que ficou marcado com erro no driver do
+        // Windows) não esconde os outros da pasta: eles são listados e copiados, a pasta fica com o erro, e o erro vai
+        // para o registro com o resultado, a operação e o caminho.
+        public static void Device_List_UnreadableItem_OthersComeAndTheFolderSaysSo()
+        {
+            FakeDevice fake;
+            string storage;
+            DeviceLocation loc = DevNew(out fake, out storage);
+            var log = new List<string>();
+            loc.ErrorLog = delegate(string line) { lock (log) log.Add(line); };
+            string dir = fake.AddDir(storage, "fotos");
+            byte[] a = IoBytes(5000, 1), c = IoBytes(7000, 3);
+            fake.AddFile("id-a", dir, "a.jpg", a, DevDate);
+            fake.AddFile("id-b", dir, "b.jpg", IoBytes(6000, 2), DevDate);
+            fake.AddFile("id-c", dir, "c.jpg", c, DevDate);
+            fake.Unreadable.Add("id-b");
+
+            var got = new List<string>();
+            IOException said = null;
+            try { loc.List(DevStore + @"\fotos", chunk => { foreach (Item it in chunk) got.Add(it.Name); }, CancellationToken.None); }
+            catch (IOException ex) { said = ex; }
+            T.Eq("a.jpg|c.jpg", string.Join("|", got), "os outros dois foram entregues");
+            T.True(said != null && said.Message.StartsWith("Um item desta pasta não pôde ser lido no aparelho", StringComparison.Ordinal)
+                && said.Message.Contains("0x8007001E"), "e a listagem diz que faltou um: " + (said == null ? "(nada)" : said.Message));
+            T.Eq(1, log.Count, "uma linha no registro");
+            T.Eq(@"consultar | 0x8007001E | " + DevStore + @"\fotos [objeto id-b] | O aparelho informou um erro (0x8007001E).", log[0], "com operação, resultado e caminho");
+
+            string dest = T.TempDir();
+            Job job = DevCopy(loc, FsLocation.Instance, dest, ConflictPolicy.AskAtEnd, DevStore + @"\fotos");
+            JobProgress p = job.Snapshot();
+            T.Eq(2, p.Copied, "os dois que dá para ler foram copiados");
+            T.Eq(1, p.Errors, "um erro: " + DevErrors(job));
+            T.Eq("fotos", job.PendingErrors[0].Source.Name, "o erro é da pasta");
+            T.True(job.PendingErrors[0].Message.Contains("0x8007001E"), "com o resultado do aparelho: " + job.PendingErrors[0].Message);
+            T.True(IoSame(a, File.ReadAllBytes(Path.Combine(dest, @"fotos\a.jpg"))) && IoSame(c, File.ReadAllBytes(Path.Combine(dest, @"fotos\c.jpg"))), "inteiros");
+            T.Eq(0, fake.Collisions, "nenhum pedido com um arquivo aberto");
+
+            // falha atrás de falha: a listagem desiste em vez de perguntar por cada um dos itens
+            for (int i = 0; i < 40; i++) fake.Unreadable.Add(fake.AddFile(dir, "x" + i + ".jpg", IoBytes(10, i), DevDate));
+            fake.Unreadable.Add("id-a");
+            fake.Unreadable.Add("id-c");
+            lock (log) log.Clear();
+            T.Throws<IOException>(() => DevList(loc, DevStore + @"\fotos"), "nada dá para ler: a listagem falha");
+            T.Eq(Tuning.DeviceSkipMax, log.Count, "depois de " + Tuning.DeviceSkipMax + " consultas");
+        }
+
+        // O aparelho fora de passo entrega a resposta de outro pedido no lugar do arquivo (no iPhone, um JPG de 1,7 MB
+        // chegou com 16 bytes da lista de outra pasta). Isso nunca vira arquivo no destino: o tamanho não bate com o
+        // que a listagem informou, o aparelho ganha um tempo de silêncio (o que o acerta) e o item é repetido. Se o
+        // mesmo item falhar de novo, é erro dele e o trabalho segue.
+        public static void Device_Copy_AnswerOfAnotherRequest_NeverBecomesAFile()
+        {
+            FakeDevice fake;
+            string storage;
+            DeviceLocation loc = DevNew(out fake, out storage);
+            loc.SettleMs = 400;
+            var log = new List<string>();
+            loc.ErrorLog = delegate(string line) { lock (log) log.Add(line); };
+            byte[] a = IoBytes(300000, 1), b = IoBytes(4000, 2), c = IoBytes(5000, 3);
+            fake.AddFile(storage, "a.bin", a, DevDate);
+            fake.AddFile(storage, "b.bin", b, DevDate);
+            fake.AddFile(storage, "c.bin", c, DevDate);
+
+            fake.WrongAnswers = 1;
+            string dest = T.TempDir();
+            var job = new Job(new JobSpec
+            {
+                Kind = JobKind.Copy, Source = loc, Dest = FsLocation.Instance, DestDir = dest, Policy = ConflictPolicy.AskAtEnd,
+                SourcePaths = new List<string> { DevStore + @"\a.bin" }
+            });
+            List<JobState> states = JobStates(job);
+            Stopwatch sw = Stopwatch.StartNew();
+            JobFinish(JobStart(job));
+            T.Eq("", DevErrors(job), "repetido depois do silêncio, sem erro");
+            T.True(IoSame(a, File.ReadAllBytes(Path.Combine(dest, "a.bin"))), "o arquivo de verdade chegou");
+            T.Eq(1, Directory.GetFiles(dest).Length, "nenhum temporário");
+            T.True(sw.ElapsedMilliseconds >= 400, "esperou o silêncio: " + sw.ElapsedMilliseconds + " ms");
+            T.Eq("Running,WaitingDevice,Running,Finished", JobStateText(states), "estados");
+            T.Eq(1, log.Count, "uma linha no registro");
+            T.Eq("ler (vieram 16 de 300000 bytes) | 0x80042007 | " + DevStore + @"\a.bin | " + DeviceRules.TextOutOfStep, log[0], "com o que veio");
+
+            // o mesmo item de novo e de novo: erro dele, nada no destino, e o seguinte é copiado
+            fake.WrongAnswers = 1 + Tuning.DeviceSettleTries;
+            Job two = DevCopy(loc, FsLocation.Instance, dest, ConflictPolicy.AskAtEnd, DevStore + @"\b.bin", DevStore + @"\c.bin");
+            T.Eq(DeviceRules.TextOutOfStep, DevErrors(two), "o erro do item");
+            T.Eq("b.bin", two.PendingErrors[0].Source.Name, "no item que falhou");
+            T.True(!File.Exists(Path.Combine(dest, "b.bin")), "nada dele no destino");
+            T.True(IoSame(c, File.ReadAllBytes(Path.Combine(dest, "c.bin"))), "o seguinte chegou inteiro");
+            T.Eq(2, Directory.GetFiles(dest).Length, "nenhum temporário");
+            T.Eq(0, fake.OpenStreams, "fluxos fechados");
+            T.Eq(0, fake.Collisions, "nenhum pedido com um arquivo aberto");
         }
 
         public static void Device_Read_Cancel_EndsStuckRead()

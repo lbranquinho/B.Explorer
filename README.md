@@ -268,8 +268,15 @@ O que não funciona com aparelhos, e por quê (o programa diz o motivo na hora):
 - **Conferir depois de copiar** para o aparelho: fica desligado nesse destino.
 
 Nome repetido na mesma pasta do aparelho vira `nome (2)`; caractere que o Windows não aceita (`: ? * " < > | / \`)
-vira `_`. Se o cabo sair no meio, a cópia termina, cada item que faltava mostra "O aparelho foi desconectado." e
-nenhum arquivo pela metade fica no destino.
+vira `_`. Se o cabo sair no meio, a cópia espera o aparelho voltar ("Dispositivo desconectado. Aguardando voltar."),
+como faz com um disco, e continua do que faltava; nenhum arquivo pela metade fica no destino. O mesmo vale quando o
+iPhone reinicia a conexão e pergunta "Confiar neste computador?": a cópia espera até você tocar em Confiar.
+
+O aparelho faz uma coisa de cada vez: enquanto um arquivo está sendo copiado, a lista das próximas pastas (e a
+releitura do painel) espera esse arquivo terminar. Um item que o aparelho não deixa ler vira erro só dele; os outros
+da pasta são copiados. Cada erro do aparelho vai para o registro (`logs\b-explorer.log`) com o código, a operação e o
+caminho. Ao terminar, cada trabalho grava também os erros dos itens, uma linha por mensagem, com quantos e um exemplo.
+Se outro programa estiver copiando do mesmo aparelho, o B.Explorer espera alguns segundos pela vez.
 
 ### Como testar com um iPhone
 
@@ -279,8 +286,8 @@ nenhum arquivo pela metade fica no destino.
 3. No B.Explorer, abra **Este Computador** (ou a seção Aparelhos): deve aparecer "Apple iPhone". Entre em
    `Internal Storage\DCIM` e nas pastas de fotos.
 4. Selecione algumas fotos e um vídeo grande e copie para uma pasta do computador (F5). Confira tamanhos e datas.
-5. Tire o cabo no meio de uma cópia grande: a cópia deve terminar com "O aparelho foi desconectado." e a pasta de
-   destino não pode ter arquivo pela metade.
+5. Tire o cabo no meio de uma cópia grande: a cópia deve ficar esperando ("Dispositivo desconectado. Aguardando
+   voltar."), sem arquivo pela metade na pasta de destino. Ligue o cabo de novo (e desbloqueie a tela): ela continua.
 6. Tente copiar do computador para o iPhone: deve terminar com "O aparelho recusou a operação", sem travar.
 
 Se o aparelho aparecer vazio: a tela bloqueou ou faltou confiar. Desbloqueie e atualize a lista com Ctrl+R.

@@ -207,7 +207,7 @@ namespace B.Explorer.App
             if (v == "marcacao" || v == "soltar" || v == "censo" || v == "falharordenar" || v == "menuprobe" || v == "filatexto" || v == "favlista" || v == "tabelafontes" || v == "comparar" || v == "compsel" || v == "compfim" || v == "compver" ||
                 v == "ejetarver" || v == "abas" || v == "buscaver" || v == "buscacancelar" || v == "buscafechar" || v == "buscalocal" || v == "buscacaixa" || v == "miniaturas") return true;
             foreach (string p in new[] { "newfolder:", "rename:", "shot:", "confirm:", "properties:", "rolar:", "digitar:", "tecla:", "botao:", "sobre:", "teclas:", "menu:", "menuverb:",
-                "selecionar:", "reentrar:", "ordenar:", "abrir:", "medir:", "foco:", "conferir:", "fila:", "aguardar:", "usar:", "fechar:", "travar:", "copiapresa:", "fecharpresa:", "sessao:", "resolve:", "detailshot:", "optionsshot:", "barramenu:", "favmenu:", "favabrir:", "favremover:", "opcoes:", "admin:", "segundoplano:", "zipcancel:", "lote:", "comparar:", "buscar:", "buscar&:", "buscalenta:", "aba:", "ejetar:", "modo:", "miniaturas:", "miniatura:", "miniaturalenta:", "medirrolagem:", "clicar:", "ativar:" })
+                "selecionar:", "reentrar:", "ordenar:", "abrir:", "medir:", "foco:", "conferir:", "fila:", "aguardar:", "usar:", "fechar:", "travar:", "copiapresa:", "fecharpresa:", "sessao:", "resolve:", "detailshot:", "optionsshot:", "barramenu:", "favmenu:", "favabrir:", "favremover:", "opcoes:", "admin:", "segundoplano:", "zipcancel:", "lote:", "comparar:", "buscar:", "buscar&:", "buscalenta:", "aba:", "ejetar:", "modo:", "miniaturas:", "miniatura:", "miniaturalenta:", "medirrolagem:", "clicar:", "ativar:", "fim:" })
                 if (v.StartsWith(p, StringComparison.Ordinal) && v.Length > p.Length) return true;
             return false;
         }
@@ -713,6 +713,32 @@ namespace B.Explorer.App
                             next();
                         };
                         poll.Start();
+                        return true;
+                    }
+                case "fim":
+                    {
+                        // fim:<segundos>: espera o último trabalho terminar de verdade (atravessa "aguardando o
+                        // dispositivo"), para cópias longas começadas com copy&
+                        int endSecs;
+                        if (!int.TryParse(arg, out endSecs) || endSecs < 1) { Fail("fim:<segundos> espera um número: " + arg); Finish(); return true; }
+                        Job waited = Commands.LastJob;
+                        if (waited == null) { Fail("fim: nenhum trabalho"); Finish(); return true; }
+                        var endClock = System.Diagnostics.Stopwatch.StartNew();
+                        bool sawDeviceWait = false;
+                        var endPoll = new Timer { Interval = 100 };
+                        endPoll.Tick += delegate
+                        {
+                            JobProgress endState = waited.Snapshot();
+                            if (endState.State == JobState.WaitingDevice) sawDeviceWait = true;
+                            bool jobEnded = endState.State == JobState.Finished || endState.State == JobState.Cancelled;
+                            if (!jobEnded && endClock.ElapsedMilliseconds < endSecs * 1000L) return;
+                            endPoll.Dispose();
+                            Out("fim: " + endState.State + " copiados=" + endState.Copied + " iguais=" + endState.Identical + " conflitos=" + endState.Conflicts + " erros=" + endState.Errors +
+                                " bytes=" + endState.BytesDone + " em " + endClock.ElapsedMilliseconds + " ms" + (sawDeviceWait ? " (esperou o aparelho)" : "") + (jobEnded ? "" : " TEMPO ESGOTADO"));
+                            foreach (ItemError e in waited.PendingErrors) Out("  erro: " + (e.Source == null ? "" : e.Source.Path) + ": " + e.Message);
+                            next();
+                        };
+                        endPoll.Start();
                         return true;
                     }
                 case "aguardar":

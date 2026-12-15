@@ -118,6 +118,15 @@ namespace B.Explorer.Core
         public const int DeviceEnumBatch = 128;          // aparelho: identificadores pedidos de cada vez
         public const int DeviceListFlushMs = 250;        // aparelho: a listagem entrega o que já leu a cada tanto, sem esperar encher um bloco
         public const int DeviceChangeDelayMs = 700;      // aparelho ligado ou tirado: espera antes de reler (o Windows avisa várias vezes seguidas)
+        public const long DeviceDrainMaxBytes = 64L << 20;   // aparelho: fluxo fechado antes do fim com até isto por ler é lido até o fim antes de ser solto (no iPhone, soltar com menos de ~16 MB por ler deixa as respostas seguintes trocadas)
+        public const int DeviceDrainMaxMs = 20000;       // aparelho: e a leitura até o fim desiste depois disto
+        public const int DeviceBusyWaitMs = 10000;       // aparelho ocupado (outro programa transferindo): o pedido é repetido por até isto
+        public const int DeviceBusyPollMs = 200;         // aparelho ocupado: intervalo entre as repetições
+        public const int DeviceSkipMax = 5;              // aparelho: consultas de itens falhando em seguida, numa pasta, até a listagem desistir
+        public const int DeviceSettleTries = 2;          // aparelho fora de ordem: quantas vezes o mesmo item ganha o tempo de silêncio e é repetido
+        public const int DeviceBurnPauseMs = 500;        // aparelho fora de ordem: pausa curta enquanto os dois pedidos seguintes ainda vão falhar
+        public const int DeviceUndeliveredMs = 60000;    // aparelho: por quanto tempo um arquivo que ele não entregou é recusado sem perguntar de novo (cada pergunta tira o aparelho de ordem)
+        public const int DeviceSettleMs = 20000;         // aparelho respondendo fora de ordem: tempo sem nenhum pedido para ele se acertar (no iPhone, 8 s não bastam e 15 s bastam)
         // ZIP
         public const long ZipExpandFreeBytes = 1L << 30;   // extrair: até isto de dados declarados o ZIP nunca é recusado pelo limite de expansão
         public const int ZipMaxExpandRatio = 100;          // extrair: acima do piso, recusa o ZIP que declara mais que isto vezes o próprio tamanho

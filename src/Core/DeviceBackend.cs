@@ -43,6 +43,8 @@ namespace B.Explorer.Core
 
     // A parte que conversa com o aparelho (no programa, o WPD do Windows; nos testes, um aparelho de mentira).
     // parentId null = o próprio aparelho, cujos filhos são os armazenamentos. Tudo aqui pode demorar e lança IOException.
+    // O aparelho faz uma transferência de cada vez: de OpenRead ou Create até o fluxo fechar, ele recusa qualquer outro
+    // pedido ("ocupado"). Quem chama (DeviceLocation) não manda outro pedido nesse meio.
     public interface IDeviceBackend
     {
         IList<DeviceInfo> Devices();
@@ -157,6 +159,9 @@ namespace B.Explorer.Core
         public const string TextStorageStays = "O armazenamento de um aparelho não pode ser apagado.";
         public const string TextPickDevice = "Escolha um aparelho e uma pasta dele.";
         public const string TextBadPath = "Este caminho de aparelho não é válido.";
+        public const string TextBusy = "O aparelho está ocupado com outra transferência (outro programa pode estar copiando dele). Tente de novo quando ela terminar.";
+        public const string TextNotDelivered = "O aparelho anunciou este arquivo e não mandou o conteúdo. Ele pode não estar inteiro no aparelho (foto que está só no iCloud, edição ainda não gerada). Abra o item no aparelho e tente de novo.";
+        public const string TextOutOfStep = "O aparelho entregou outra coisa no lugar deste arquivo (as respostas dele saíram de ordem). Nada foi gravado; tente de novo em alguns segundos.";
         public const string TextEmptyDevice = "O aparelho não mostrou nada. Desbloqueie a tela e, no iPhone, toque em \"Confiar\" (ou \"Permitir\"); depois recarregue com Ctrl+R.";
 
         // Copiar ou mover entre dois lugares. null: pode seguir.
@@ -192,13 +197,51 @@ namespace B.Explorer.Core
         const int HrDeviceRemoved = unchecked((int)0x80070651);        // ERROR_DEVICE_REMOVED
         const int HrDevNotExist = unchecked((int)0x80070037);          // ERROR_DEV_NOT_EXIST
         const int HrWpdNotOpen = unchecked((int)0x802A0002);           // E_WPD_DEVICE_NOT_OPEN
+        // O que o iPhone dá quando a tela bloqueia ou ele para de atender no meio: continua na lista do Windows por
+        // um tempo, mas nada nele responde. Vale como "saiu": o trabalho espera ele voltar a responder.
+        const int HrUnreachable = unchecked((int)0x80070141);          // ERROR_DEVICE_UNREACHABLE
+        const int HrNotFunctioning = unchecked((int)0x8007001F);       // ERROR_GEN_FAILURE
+        // "Invalid StorageID" (resposta 0x2008 do protocolo): o armazenamento guardado não existe mais. Visto no iPhone
+        // que reiniciou a conexão e está perguntando "Confiar neste computador?": ele fica na lista, sem armazenamento,
+        // até a pessoa tocar em Confiar. Vale como "saiu": nada guardado vale mais, e o trabalho espera ele voltar.
+        const int HrInvalidStorage = unchecked((int)0x80042008);
 
         public static bool IsGone(Exception ex)
         {
             if (ex == null) return false;
             if (ex is DeviceGoneException) return true;
             int hr = ex.HResult;
-            return hr == HrDeviceNotConnected || hr == HrDeviceRemoved || hr == HrDevNotExist || hr == HrWpdNotOpen;
+            return hr == HrDeviceNotConnected || hr == HrDeviceRemoved || hr == HrDevNotExist || hr == HrWpdNotOpen
+                || hr == HrUnreachable || hr == HrNotFunctioning || hr == HrInvalidStorage;
+        }
+
+        // "Ocupado": há uma transferência aberta no aparelho (deste programa ou de outro) e ele não atende mais nada
+        // até ela fechar. Nada foi feito: o pedido pode ser repetido.
+        public const int HrBusy = unchecked((int)0x800700AA);          // ERROR_BUSY
+        // "Transferência incompleta" (resposta 0x2007 do protocolo, como o driver do Windows a entrega): o aparelho
+        // está respondendo a um pedido anterior, e as respostas seguintes vêm trocadas.
+        public const int HrIncompleteTransfer = unchecked((int)0x80042007);
+
+        public const int HrNoData = unchecked((int)0x80070026);        // ERROR_HANDLE_EOF: o arquivo acabou antes do primeiro byte
+
+        public static bool IsBusy(Exception ex) { return ex != null && HrOf(ex) == HrBusy; }
+        public static bool IsOutOfStep(Exception ex) { return ex != null && HrOf(ex) == HrIncompleteTransfer; }
+
+        // O resultado que o aparelho (ou o driver dele) deu, guardado em quem traduz a falha para o texto do programa.
+        const string HrKey = "pg-aparelho-hr";
+
+        public static Exception WithHr(Exception ex, int hr)
+        {
+            try { ex.Data[HrKey] = hr; }
+            catch (Exception) { }
+            return ex;
+        }
+
+        public static int HrOf(Exception ex)
+        {
+            if (ex == null) return 0;
+            object kept = ex.Data.Contains(HrKey) ? ex.Data[HrKey] : null;
+            return kept is int ? (int)kept : ex.HResult;
         }
 
         // "O objeto não existe (mais)": o identificador guardado ficou velho.

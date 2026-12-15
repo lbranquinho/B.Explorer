@@ -49,6 +49,12 @@ namespace B.Explorer.Core
         IWriter OpenWrite(string finalPath, long sizeHint, Action<string> reserving);
     }
 
+    // Um local que sabe dizer por que está fora do ar, quando há um motivo melhor que "aguardando o dispositivo".
+    public interface IWaitReason
+    {
+        string WaitReason(string path);   // null: sem motivo a dizer
+    }
+
     public interface ILocation
     {
         void List(string dir, Action<IList<Item>> onChunk, CancellationToken ct);

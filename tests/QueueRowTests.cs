@@ -31,6 +31,19 @@ namespace B.Explorer.Tests
             T.Eq(RowButtons.Pause | RowButtons.Cancel, r.Buttons, "pausar e cancelar");
         }
 
+        // Esperando um dispositivo: o motivo que o trabalho informa (o aparelho se acertando depois de um arquivo que
+        // não entregou), ou o texto de sempre quando não há um.
+        public static void QRow_WaitingDevice_SaysWhy()
+        {
+            JobProgress p = Prog(JobState.WaitingDevice);
+            p.Errors = 24;
+            T.Eq("Aguardando o dispositivo · erros: 24", QueueRules.Row(JobKind.Copy, "t", p, null, true, true).Info, "sem motivo");
+            p.Warning = "O aparelho não entregou IMG_E1453.JPG. Esperando ele se acertar (18 s).";
+            QueueRow r = QueueRules.Row(JobKind.Copy, "t", p, null, true, true);
+            T.Eq("O aparelho não entregou IMG_E1453.JPG. Esperando ele se acertar (18 s). · erros: 24", r.Info, "com o motivo");
+            T.True(r.InfoWarn, "na cor do aviso");
+        }
+
         public static void QRow_Running_WhileCounting()
         {
             JobProgress p = Prog(JobState.Running);

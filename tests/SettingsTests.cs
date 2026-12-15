@@ -95,6 +95,34 @@ namespace B.Explorer.Tests
             finally { Settings.Dir = null; }
         }
 
+        // Os erros do trabalho vão para o registro, agrupados pela mensagem, com quantos e um caminho de exemplo: uma
+        // cópia com 642 erros deixou só a linha do resumo, e não deu para saber o que tinha acontecido.
+        public static void Log_JobDone_ListsTheErrors()
+        {
+            StTemp();
+            try
+            {
+                string src = T.TempDir();
+                var paths = new List<string>();
+                for (int i = 0; i < 3; i++) paths.Add(Path.Combine(src, "falta" + i + ".bin"));
+                Job job = JobRunToEnd(new JobSpec
+                {
+                    Kind = JobKind.Copy, Source = FsLocation.Instance, Dest = FsLocation.Instance,
+                    SourcePaths = paths, DestDir = T.TempDir(), Policy = ConflictPolicy.AskAtEnd
+                });
+                T.Eq(3, job.PendingErrors.Count, "três erros");
+                Log.JobDone(job);
+                string[] lines = File.ReadAllLines(Log.FilePath);
+                T.True(lines[0].Contains("erros 3"), "resumo: " + lines[0]);
+                int listed = 0;
+                foreach (string l in lines)
+                    if (l.Contains(" | erro (")) listed++;
+                T.True(listed >= 1 && listed <= 3, "uma linha por mensagem: " + string.Join(" // ", lines));
+                T.True(lines[1].Contains("falta0.bin"), "com um caminho de exemplo: " + lines[1]);
+            }
+            finally { Settings.Dir = null; }
+        }
+
         public static void Log_Rotates_Over2MB()
         {
             StTemp();

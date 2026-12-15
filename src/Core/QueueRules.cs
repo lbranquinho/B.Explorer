@@ -126,7 +126,8 @@ namespace B.Explorer.Core
                     r.Buttons = (self ? RowButtons.Continue : RowButtons.Resume) | RowButtons.Cancel;
                     break;
                 case JobState.WaitingDevice:
-                    info.Add("Aguardando o dispositivo");
+                    // o motivo, quando o local diz um (o aparelho se acertando); senão o texto de sempre
+                    info.Add(p.Warning != null && p.Warning != Job.TextDeviceGone ? p.Warning : "Aguardando o dispositivo");
                     r.InfoWarn = true;
                     r.Buttons = RowButtons.Pause | RowButtons.Cancel;
                     break;

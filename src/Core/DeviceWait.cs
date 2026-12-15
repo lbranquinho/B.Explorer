@@ -7,12 +7,14 @@ namespace B.Explorer.Core
     sealed class DeviceWait
     {
         readonly ILocation _source, _dest;   // _dest é null num trabalho que só exclui
-        readonly Action<bool> _waiting;      // avisa o trabalho quando a espera começa (true) e termina (false)
+        // avisa o trabalho quando a espera começa (true, com o motivo, ou null sem um), quando o motivo muda, e quando
+        // ela termina (false)
+        readonly Action<bool, string> _waiting;
         readonly object _sync = new object();
         bool _checking;    // uma thread está consultando, ou esperando, os dispositivos
         int _outages;      // quedas de dispositivo já esperadas até o fim
 
-        public DeviceWait(ILocation source, ILocation dest, Action<bool> waiting)
+        public DeviceWait(ILocation source, ILocation dest, Action<bool, string> waiting)
         {
             _source = source;
             _dest = dest;
@@ -60,19 +62,22 @@ namespace B.Explorer.Core
                 ct.ThrowIfCancellationRequested();
                 if (Online(sourcePath, destPath)) return false;
                 waited = true;
-                _waiting(true);
-                do
+                string why = Reason(sourcePath, destPath);
+                _waiting(true, why);
+                for (;;)
                 {
                     ct.WaitHandle.WaitOne(Tuning.DevicePollMs);
                     ct.ThrowIfCancellationRequested();
+                    if (Online(sourcePath, destPath)) break;
+                    string now = Reason(sourcePath, destPath);
+                    if (now != why) _waiting(true, why = now);
                 }
-                while (!Online(sourcePath, destPath));
                 return true;
             }
             finally
             {
                 // O trabalho volta a Running antes de as outras threads tentarem de novo.
-                if (waited) _waiting(false);
+                if (waited) _waiting(false, null);
                 lock (_sync)
                 {
                     _checking = false;
@@ -80,6 +85,21 @@ namespace B.Explorer.Core
                     Monitor.PulseAll(_sync);
                 }
             }
+        }
+
+        string Reason(string sourcePath, string destPath)
+        {
+            string why = Ask(_source, sourcePath);
+            if (why == null && _dest != null && destPath != null) why = Ask(_dest, destPath);
+            return why;
+        }
+
+        static string Ask(ILocation loc, string path)
+        {
+            var r = loc as IWaitReason;
+            if (r == null || path == null) return null;
+            try { return r.WaitReason(path); }
+            catch (Exception) { return null; }
         }
 
         bool Online(string sourcePath, string destPath)

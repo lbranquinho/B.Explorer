@@ -244,13 +244,17 @@ namespace B.Explorer.Core
             public IPortableDeviceContent Content;
             public IPortableDeviceProperties Properties;
             public IPortableDeviceResources Resources;
+            // Transferências abertas nesta sessão. Enquanto houver uma, o aparelho não atende mais nada, e fechar a
+            // sessão por baixo dela deixa as respostas seguintes trocadas.
+            public readonly List<ReadStream> Reads = new List<ReadStream>();
+            public int Sinks;
         }
 
         readonly DeviceThread _thread = new DeviceThread();
         // Só a thread dos aparelhos mexe nestes.
         readonly Dictionary<string, Open> _open = new Dictionary<string, Open>(StringComparer.OrdinalIgnoreCase);
         IPortableDeviceManager _manager;
-        IPortableDeviceKeyCollection _describeKeys, _freeKeys;
+        IPortableDeviceKeyCollection _describeKeys, _freeKeys, _sizeKeys;
 
         // ---- a thread ----
 
@@ -260,13 +264,24 @@ namespace B.Explorer.Core
         {
             return _thread.Call(delegate
             {
-                try { return work(); }
-                catch (OperationCanceledException) { throw; }
-                catch (Exception ex)
+                int start = Environment.TickCount;
+                for (;;)
                 {
-                    Exception shown = Translate(device, ex);
-                    if (ReferenceEquals(shown, ex)) throw;
-                    throw shown;
+                    try { return work(); }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception ex)
+                    {
+                        // Ocupado: outro programa está no meio de uma transferência. Nada foi feito; repete por um tempo.
+                        if (ex.HResult == DeviceRules.HrBusy && !(ex is IOException) && (cancelled == null || !cancelled())
+                            && unchecked(Environment.TickCount - start) < Tuning.DeviceBusyWaitMs)
+                        {
+                            System.Threading.Thread.Sleep(Tuning.DeviceBusyPollMs);
+                            continue;
+                        }
+                        Exception shown = Translate(device, ex);
+                        if (ReferenceEquals(shown, ex)) throw;
+                        throw shown;
+                    }
                 }
             }, timeoutMs, cancelled);
         }
@@ -285,7 +300,6 @@ namespace B.Explorer.Core
             int hr = ex.HResult;
             if (device != null)
             {
-                Drop(device);   // a sessão pode ter ficado inválida: o próximo pedido abre outra
                 if (!gone)
                 {
                     bool present = true;
@@ -293,10 +307,23 @@ namespace B.Explorer.Core
                     catch (Exception) { }
                     gone = !present;
                 }
+                // A sessão pode ter ficado inválida: o próximo pedido abre outra. Menos com uma transferência aberta
+                // num aparelho que continua ligado: a falha é só deste pedido (o aparelho responde "ocupado" a tudo
+                // enquanto a transferência não fecha), e fechar a sessão quebraria a transferência e deixaria o
+                // aparelho respondendo fora de ordem dali em diante.
+                if (gone || !Busy(device)) Drop(device, !gone);
             }
-            if (gone) return ex as DeviceGoneException ?? new DeviceGoneException();
-            if (hr == Wpd.AccessDenied) return new IOException(DeviceRules.TextRefused);
+            if (gone) return DeviceRules.WithHr(ex as DeviceGoneException ?? new DeviceGoneException(), hr);
+            if (hr == Wpd.AccessDenied) return DeviceRules.WithHr(new IOException(DeviceRules.TextRefused), hr);
+            if (hr == DeviceRules.HrBusy) return new IOException(DeviceRules.TextBusy, hr);
             return new IOException("O aparelho informou um erro (0x" + hr.ToString("X8") + ").", hr);
+        }
+
+        // Há leitura ou gravação aberta na sessão deste aparelho.
+        bool Busy(string device)
+        {
+            Open o;
+            return _open.TryGetValue(device, out o) && (o.Reads.Count > 0 || o.Sinks > 0);
         }
 
         // ---- lista de aparelhos ----
@@ -369,7 +396,7 @@ namespace B.Explorer.Core
                 }
                 // os que saíram não ficam abertos
                 foreach (string was in new List<string>(_open.Keys))
-                    if (!list.Exists(d => string.Equals(d.Id, was, StringComparison.OrdinalIgnoreCase))) Drop(was);
+                    if (!list.Exists(d => string.Equals(d.Id, was, StringComparison.OrdinalIgnoreCase))) Drop(was, false);
                 return list;
             });
         }
@@ -425,11 +452,14 @@ namespace B.Explorer.Core
             }
         }
 
-        void Drop(string device)
+        // settle: o aparelho continua ligado, então cada leitura aberta é fechada do jeito que não o deixa fora de
+        // passo (ver ReadStream.Close) antes de a sessão fechar. Com o aparelho fora, é só soltar.
+        void Drop(string device, bool settle)
         {
             Open o;
             if (!_open.TryGetValue(device, out o)) return;
             _open.Remove(device);
+            foreach (ReadStream r in new List<ReadStream>(o.Reads)) r.Close(settle);
             try { o.Device.Close(); }
             catch (Exception) { }
             Wpd.Release(o.Resources);
@@ -563,29 +593,68 @@ namespace B.Explorer.Core
             return Run<IDeviceStream>(device, Tuning.DeviceCallTimeoutMs, null, delegate
             {
                 Open o = Session(device);
+                long size = SizeOf(o, objectId);   // antes do fluxo: com ele aberto o aparelho não atende mais nada
                 uint optimal = 0;
                 IWpdStream s;
                 Wpd.Check(o.Resources.GetStream(objectId, ref Wpd.ResourceDefault, 0 /* STGM_READ */, ref optimal, out s));
-                return new ReadStream(this, device, s, Chunk(optimal));
+                var stream = new ReadStream(this, device, o, s, Chunk(optimal), size);
+                o.Reads.Add(stream);
+                return stream;
             });
+        }
+
+        // O tamanho que o aparelho informa para o objeto; -1 se ele não disser.
+        long SizeOf(Open o, string objectId)
+        {
+            try
+            {
+                if (_sizeKeys == null) _sizeKeys = Keys(Wpd.ObjectSize);
+                IPortableDeviceValues v;
+                if (o.Properties.GetValues(objectId, _sizeKeys, out v) < 0 || v == null) return -1;
+                try
+                {
+                    ulong size;
+                    return v.GetUnsignedLargeIntegerValue(ref Wpd.ObjectSize, out size) >= 0 && size <= long.MaxValue ? (long)size : -1;
+                }
+                finally { Wpd.Release(v); }
+            }
+            catch (Exception) { return -1; }
         }
 
         // Cada pedido lê para a memória do próprio fluxo, na thread dos aparelhos, e só depois de ele voltar os bytes
         // vão para o bloco de quem pediu: um pedido abandonado nunca escreve num bloco que já voltou para o estoque.
+        //
+        // O aparelho faz uma transferência de cada vez e, do pedido do fluxo até ele ser solto, responde "ocupado" a
+        // qualquer outro pedido. Soltar o fluxo antes do fim cancela a transferência, e o iPhone só cancela direito
+        // enquanto ainda tem muito a mandar: com o resto já enviado (medido: menos de ~16 MB por ler), o que sobrou
+        // fica na fila e passa a ser entregue como resposta dos pedidos seguintes (um arquivo com o conteúdo de outro,
+        // 0x8007001E, 0x80042007, 0x8007000D), até o aparelho ficar uns 10 a 15 s sem receber pedido. Por isso o
+        // fluxo que fecha antes do fim é lido até o fim quando falta pouco (Close), e só é cancelado quando falta muito.
         sealed class ReadStream : IDeviceStream
         {
             readonly WpdBackend _owner;
             readonly string _device;
+            readonly Open _session;
+            readonly int _chunk;
+            readonly long _size;   // -1: o aparelho não informou
             IWpdStream _stream;
             byte[] _buffer;
             volatile bool _cancelled;
             int _closed;
+            // Só a thread dos aparelhos mexe nestes.
+            IWpdStream _streamForClose;
+            long _position;
+            bool _ended, _failed, _released;
 
-            public ReadStream(WpdBackend owner, string device, IWpdStream stream, int chunk)
+            public ReadStream(WpdBackend owner, string device, Open session, IWpdStream stream, int chunk, long size)
             {
                 _owner = owner;
                 _device = device;
+                _session = session;
                 _stream = stream;
+                _streamForClose = stream;
+                _chunk = chunk;
+                _size = size;
                 _buffer = new byte[chunk];
             }
 
@@ -601,8 +670,16 @@ namespace B.Explorer.Core
                 {
                     n = _owner.Run(_device, Tuning.DeviceCallTimeoutMs, () => _cancelled, delegate
                     {
+                        if (_released) throw new IOException(DeviceRules.TextNoAnswer);   // a sessão fechou por baixo
                         int got;
-                        Wpd.Check(s.Read(mine, want, out got));
+                        int hr = s.Read(mine, want, out got);
+                        if (hr < 0)
+                        {
+                            _failed = true;
+                            Wpd.Check(hr);
+                        }
+                        if (got <= 0) _ended = true;
+                        else _position += got;
                         return got;
                     });
                 }
@@ -620,9 +697,39 @@ namespace B.Explorer.Core
             public void Dispose()
             {
                 if (System.Threading.Interlocked.Exchange(ref _closed, 1) != 0) return;
-                IWpdStream s = _stream;
                 _stream = null;
-                _owner.Later(delegate { Wpd.Release(s); });
+                _owner.Later(delegate { Close(true); });
+            }
+
+            // Na thread dos aparelhos. settle: o aparelho continua ligado; o fluxo que não chegou ao fim é lido até
+            // o fim se falta pouco (ou se o tamanho é desconhecido), para o aparelho não ficar fora de passo.
+            internal void Close(bool settle)
+            {
+                if (_released) return;
+                _released = true;
+                _session.Reads.Remove(this);
+                IWpdStream s = _streamForClose;
+                _streamForClose = null;
+                if (s == null) return;
+                if (settle && !_ended && !_failed && (_size < 0 || _size - _position <= Tuning.DeviceDrainMaxBytes))
+                {
+                    try
+                    {
+                        var rest = new byte[_chunk];   // _buffer pode estar com um pedido abandonado
+                        int start = Environment.TickCount;
+                        long drained = 0;
+                        for (;;)
+                        {
+                            int got;
+                            if (s.Read(rest, rest.Length, out got) < 0 || got <= 0) break;
+                            drained += got;
+                            if (_size < 0 && drained > Tuning.DeviceDrainMaxBytes) break;
+                            if (unchecked(Environment.TickCount - start) > Tuning.DeviceDrainMaxMs) break;
+                        }
+                    }
+                    catch (Exception) { }
+                }
+                Wpd.Release(s);
             }
         }
 
@@ -677,7 +784,8 @@ namespace B.Explorer.Core
                     uint optimal = 0;
                     IWpdStream s;
                     Wpd.Check(o.Content.CreateObjectWithPropertiesAndData(v, out s, ref optimal, IntPtr.Zero));
-                    return new Sink(this, device, s, Chunk(optimal));
+                    o.Sinks++;
+                    return new Sink(this, device, o, s, Chunk(optimal));
                 }
                 finally { Wpd.Release(v); }
             });
@@ -687,15 +795,17 @@ namespace B.Explorer.Core
         {
             readonly WpdBackend _owner;
             readonly string _device;
+            readonly Open _session;
             IWpdStream _stream;
             byte[] _buffer;
             int _closed;
             volatile bool _committed;
 
-            public Sink(WpdBackend owner, string device, IWpdStream stream, int chunk)
+            public Sink(WpdBackend owner, string device, Open session, IWpdStream stream, int chunk)
             {
                 _owner = owner;
                 _device = device;
+                _session = session;
                 _stream = stream;
                 _buffer = new byte[chunk];
             }
@@ -778,6 +888,7 @@ namespace B.Explorer.Core
                         try { s.Revert(); }
                         catch (Exception) { }
                     Wpd.Release(s);
+                    _session.Sinks--;
                 });
             }
         }

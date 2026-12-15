@@ -26,6 +26,14 @@ namespace B.Explorer.Tests
         int _next;
 
         public volatile bool Plugged = true;
+        // Como o iPhone que bloqueou a tela: continua na lista de aparelhos, e todo pedido falha com "inacessível".
+        public volatile bool Locked;
+        public long LockAfterBytes = -1;      // depois de tantos bytes lidos, a tela bloqueia
+        // Como o iPhone que reiniciou a conexão e está perguntando "Confiar neste computador?": continua na lista de
+        // aparelhos, a raiz vem sem armazenamento, e todo pedido com o armazenamento de antes falha com 0x80042008
+        // (resposta 0x2008 do protocolo, "Invalid StorageID").
+        public volatile bool Untrusted;
+        public long UntrustAfterBytes = -1;   // depois de tantos bytes lidos, a conexão reinicia e ele pergunta de novo
         public bool ReadOnly;                 // como o iPhone: criar, renomear e apagar são recusados
         public long PullAfterBytes = -1;      // depois de tantos bytes lidos (somando tudo), o aparelho sai
         public int ReadChunk = 64 * 1024;
@@ -34,6 +42,24 @@ namespace B.Explorer.Tests
         public ManualResetEventSlim ReadGate; // não nulo e fechado: a leitura fica presa até abrir (ou cancelar)
         public Exception ReadFailure;         // não nulo: toda leitura falha com ela (o driver informando um erro)
         public int SinksCreated;
+        // Como o aparelho de verdade: com um arquivo aberto (leitura ou gravação), qualquer outro pedido é recusado
+        // com "ocupado". Collisions conta os pedidos que chegaram assim: quem fala com o aparelho não pode deixar chegar.
+        public bool OneAtATime = true;
+        public int Collisions;
+        public int DescribeDelayMs, ReadDelayMs;   // um aparelho lento: a listagem e a cópia se cruzam
+        public int FoldersListedAtFirstOpen = -1;  // quantas pastas diferentes já tinham sido listadas quando o primeiro arquivo abriu
+        readonly HashSet<string> _listed = new HashSet<string>();
+        public readonly HashSet<string> Unreadable = new HashSet<string>();   // objetos que o aparelho não deixa consultar
+        public int WrongAnswers;                   // as próximas aberturas entregam 16 bytes de outra resposta (aparelho fora de passo)
+        public int Opens;
+        // Como o iPhone com uma foto que ele anuncia e não entrega: o fluxo vem vazio e, fechado, deixa o aparelho fora
+        // de ordem. Os dois pedidos de arquivo seguintes falham (0x8007001E, 0x80042007); depois deles cada arquivo
+        // vem com a resposta de outro pedido, até o aparelho ficar SettleNeedMs sem receber pedido de arquivo.
+        public readonly HashSet<string> Phantom = new HashSet<string>();
+        public int SettleNeedMs = 300;
+        public int PhantomOpens;
+        int _failsLeft, _lastOpenTick;
+        bool _lagging;
 
         public string AddDir(string parent, string name)
         {
@@ -86,6 +112,26 @@ namespace B.Explorer.Tests
         void Check(string device)
         {
             if (!Plugged || device != DeviceId) throw new DeviceGoneException();
+            if (Locked) throw Unreachable();
+            if (Untrusted) throw InvalidStorage();
+        }
+
+        static IOException InvalidStorage()
+        {
+            return new IOException("O aparelho informou um erro (0x80042008).", unchecked((int)0x80042008));
+        }
+
+        static IOException Unreachable()
+        {
+            return new IOException("O aparelho informou um erro (0x80070141).", unchecked((int)0x80070141));
+        }
+
+        // Um pedido que não é a leitura nem a gravação do arquivo aberto.
+        void Free()
+        {
+            if (!OneAtATime || (Thread.VolatileRead(ref OpenStreams) == 0 && Thread.VolatileRead(ref OpenSinks) == 0)) return;
+            Interlocked.Increment(ref Collisions);
+            throw new IOException("ocupado", DeviceRules.HrBusy);
         }
 
         void Writable()
@@ -102,8 +148,11 @@ namespace B.Explorer.Tests
 
         public IList<string> ChildIds(string device, string parentId)
         {
+            if (Untrusted && Plugged && device == DeviceId && parentId == null && !Locked) return new List<string>();   // sem armazenamento até confiar
             Check(device);
+            Free();
             Interlocked.Increment(ref Enumerations);
+            lock (_sync) _listed.Add(parentId ?? "");
             if (parentId != null && Find(parentId) == null) throw new FileNotFoundException("objeto inexistente: " + parentId);
             var ids = new List<string>();
             lock (_sync)
@@ -115,6 +164,9 @@ namespace B.Explorer.Tests
         public DeviceObject Describe(string device, string objectId)
         {
             Check(device);
+            Free();
+            if (DescribeDelayMs > 0) Thread.Sleep(DescribeDelayMs);
+            if (Unreadable.Contains(objectId)) throw new IOException("O aparelho informou um erro (0x8007001E).", unchecked((int)0x8007001E));
             Obj o = Find(objectId);
             if (o == null) return null;
             return new DeviceObject
@@ -127,9 +179,40 @@ namespace B.Explorer.Tests
         public IDeviceStream OpenRead(string device, string objectId)
         {
             Check(device);
+            Free();
             Obj o = Find(objectId);
             if (o == null || o.IsDir) throw new FileNotFoundException("objeto inexistente: " + objectId);
+            if (Interlocked.Increment(ref Opens) == 1)
+                lock (_sync) FoldersListedAtFirstOpen = _listed.Count;
+            lock (_sync)
+            {
+                int now = Environment.TickCount, idle = unchecked(now - _lastOpenTick);
+                _lastOpenTick = now;
+                if (_failsLeft > 0)
+                {
+                    _failsLeft--;
+                    _lagging = _failsLeft == 0;
+                    throw new IOException("fora de ordem", unchecked(_failsLeft == 1 ? (int)0x8007001E : (int)0x80042007));
+                }
+                if (_lagging && idle >= SettleNeedMs) _lagging = false;
+                if (_lagging)
+                {
+                    Interlocked.Increment(ref OpenStreams);
+                    return new Stream(this, new byte[16]);
+                }
+            }
+            if (Phantom.Contains(objectId))
+            {
+                Interlocked.Increment(ref PhantomOpens);
+                Interlocked.Increment(ref OpenStreams);
+                return new Stream(this, new byte[0]) { Phantom = true };
+            }
             Interlocked.Increment(ref OpenStreams);
+            if (WrongAnswers > 0)
+            {
+                WrongAnswers--;
+                return new Stream(this, new byte[16]);
+            }
             return new Stream(this, o.Data ?? new byte[0]);
         }
 
@@ -139,6 +222,7 @@ namespace B.Explorer.Tests
             readonly byte[] _data;
             int _at, _closed;
             volatile bool _cancelled;
+            public bool Phantom;
 
             public Stream(FakeDevice d, byte[] data) { _d = d; _data = data; }
 
@@ -149,11 +233,24 @@ namespace B.Explorer.Tests
                 if (_cancelled) throw new OperationCanceledException();
                 if (_d.ReadFailure != null) throw _d.ReadFailure;
                 if (!_d.Plugged) throw new DeviceGoneException();
+                if (_d.Locked) throw Unreachable();
+                if (_d.Untrusted) throw InvalidStorage();
+                if (_d.ReadDelayMs > 0) Thread.Sleep(_d.ReadDelayMs);
                 int n = Math.Min(Math.Min(count, _d.ReadChunk), _data.Length - _at);
                 if (_d.PullAfterBytes >= 0 && Interlocked.Read(ref _d.BytesRead) + n > _d.PullAfterBytes)
                 {
                     _d.Plugged = false;   // o cabo saiu no meio deste arquivo
                     throw new DeviceGoneException();
+                }
+                if (_d.LockAfterBytes >= 0 && Interlocked.Read(ref _d.BytesRead) + n > _d.LockAfterBytes)
+                {
+                    _d.Locked = true;
+                    throw Unreachable();
+                }
+                if (_d.UntrustAfterBytes >= 0 && Interlocked.Read(ref _d.BytesRead) + n > _d.UntrustAfterBytes)
+                {
+                    _d.Untrusted = true;   // a conexão reiniciou no meio deste arquivo
+                    throw InvalidStorage();
                 }
                 if (n <= 0) return 0;
                 Marshal.Copy(_data, _at, buffer, n);
@@ -166,13 +263,21 @@ namespace B.Explorer.Tests
 
             public void Dispose()
             {
-                if (Interlocked.Exchange(ref _closed, 1) == 0) Interlocked.Decrement(ref _d.OpenStreams);
+                if (Interlocked.Exchange(ref _closed, 1) != 0) return;
+                Interlocked.Decrement(ref _d.OpenStreams);
+                if (Phantom)
+                    lock (_d._sync)
+                    {
+                        _d._failsLeft = 2;
+                        _d._lagging = false;
+                    }
             }
         }
 
         public string CreateFolder(string device, string parentId, string name)
         {
             Check(device);
+            Free();
             Writable();
             if (parentId == null) throw new IOException(DeviceRules.TextNoFolderHere);
             if (Find(parentId) == null) throw new FileNotFoundException("objeto inexistente: " + parentId);
@@ -182,6 +287,7 @@ namespace B.Explorer.Tests
         public IDeviceSink Create(string device, string parentId, string name, long size)
         {
             Check(device);
+            Free();
             Writable();
             if (parentId == null) throw new IOException(DeviceRules.TextNotHere);
             if (Find(parentId) == null) throw new FileNotFoundException("objeto inexistente: " + parentId);
@@ -228,6 +334,7 @@ namespace B.Explorer.Tests
         public void Delete(string device, string objectId)
         {
             Check(device);
+            Free();
             Writable();
             lock (_sync)
             {
@@ -239,6 +346,7 @@ namespace B.Explorer.Tests
         public void Rename(string device, string objectId, string newName)
         {
             Check(device);
+            Free();
             Writable();
             Obj o = Find(objectId);
             if (o == null) throw new FileNotFoundException("objeto inexistente: " + objectId);
@@ -248,6 +356,7 @@ namespace B.Explorer.Tests
         public long FreeSpace(string device, string storageId)
         {
             Check(device);
+            Free();
             return 123456789;
         }
     }

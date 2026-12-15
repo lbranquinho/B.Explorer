@@ -29,8 +29,44 @@ namespace B.Explorer.Core
                     Format.Speed(p.SpeedAvg),
                     Format.Eta(p.ElapsedSeconds).TrimStart('~')));
                 foreach (string temp in p.TempsLeft) Write(Join(j.Title, "temporário que não pôde ser apagado: " + temp));
+                Errors(j);
             }
             catch (Exception) { }
+        }
+
+        // Os erros do trabalho, uma linha por mensagem (na ordem em que apareceram), com quantos itens a tiveram e o
+        // primeiro deles. Até ErrorKinds mensagens: o resto vira uma linha só.
+        const int ErrorKinds = 30;
+
+        static void Errors(Job j)
+        {
+            var order = new System.Collections.Generic.List<string>();
+            var count = new System.Collections.Generic.Dictionary<string, int>(StringComparer.Ordinal);
+            var first = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (ItemError e in j.PendingErrors)
+            {
+                string msg = e.Message ?? "";
+                int n;
+                if (!count.TryGetValue(msg, out n))
+                {
+                    order.Add(msg);
+                    first[msg] = e.Source != null ? e.Source.Path : e.DestPath;
+                }
+                count[msg] = n + 1;
+            }
+            int rest = 0, restItems = 0;
+            for (int i = 0; i < order.Count; i++)
+            {
+                string msg = order[i];
+                if (i >= ErrorKinds)
+                {
+                    rest++;
+                    restItems += count[msg];
+                    continue;
+                }
+                Write(Join(j.Title, "erro (" + count[msg] + ")", msg, first[msg]));
+            }
+            if (rest > 0) Write(Join(j.Title, "erro (" + restItems + ")", "mais " + rest + " mensagens diferentes"));
         }
 
         public static void Info(string area, string msg)

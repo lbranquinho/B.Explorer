@@ -83,7 +83,7 @@ namespace B.Explorer.Core
         const string TextTooBig = "Não cabe no espaço livre do destino.";
         const string TextDiskFull = "Disco de destino cheio.";
         const string TextNoSpace = "Não há espaço suficiente no destino.";
-        const string TextDeviceGone = "Dispositivo desconectado. Aguardando voltar.";
+        public const string TextDeviceGone = "Dispositivo desconectado. Aguardando voltar.";
         const string TextInternal = "Erro interno: ";
         const string TextSameItem = "Origem e destino são o mesmo arquivo.";
         const string TextNoBin = "Este local não tem Lixeira.";
@@ -131,6 +131,7 @@ namespace B.Explorer.Core
         readonly Dictionary<string, Decided> _decided = new Dictionary<string, Decided>(StringComparer.OrdinalIgnoreCase);
         JobState _state = JobState.Queued;
         bool _inPass, _done, _cancelled, _paused, _waiting;
+        string _waitWhy;   // o motivo da espera pelo dispositivo, quando o local diz um
         string _warning;           // motivo da pausa que o próprio trabalho fez
         long _runMs, _runSince;    // tempo em Running: o acumulado e o começo do trecho atual
         bool _diskFull;            // o destino já encheu uma vez neste trabalho
@@ -195,7 +196,7 @@ namespace B.Explorer.Core
                 throw new ArgumentException("Compactar é uma cópia sem pares, com o nome do ZIP.", "spec");
             _elevatable = !zip && !(spec.Source is ZipLocation);
             _spec = spec;
-            _devices = new DeviceWait(spec.Source, spec.Dest, delegate(bool waiting) { Change(delegate { _waiting = waiting; }); });
+            _devices = new DeviceWait(spec.Source, spec.Dest, delegate(bool waiting, string why) { Change(delegate { _waiting = waiting; _waitWhy = why; }); });
             if (pairs)
             {
                 foreach (KeyValuePair<string, string> pair in spec.Pairs)
@@ -368,7 +369,7 @@ namespace B.Explorer.Core
             {
                 now = _clock.ElapsedMilliseconds;
                 p.State = _state;
-                p.Warning = _waiting ? TextDeviceGone : _warning;
+                p.Warning = _waiting ? (_waitWhy ?? TextDeviceGone) : _warning;
                 p.Conflicts = _conflicts.Count;
                 p.Errors = _errors.Count;
                 p.Stopping = _state == JobState.Cancelled && _inPass;
@@ -847,6 +848,7 @@ namespace B.Explorer.Core
                 _inPass = false;
                 _done = true;
                 _waiting = false;
+                _waitWhy = null;
                 // Passada terminada não está pausada: uma pausa pode chegar quando já não há mais nada a segurar.
                 _paused = false;
                 _warning = null;
