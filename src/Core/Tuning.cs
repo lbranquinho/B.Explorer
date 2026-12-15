@@ -126,7 +126,7 @@ namespace B.Explorer.Core
         public const int DeviceSettleTries = 2;          // aparelho fora de ordem: quantas vezes o mesmo item ganha o tempo de silêncio e é repetido
         public const int DeviceBurnPauseMs = 500;        // aparelho fora de ordem: pausa curta enquanto os dois pedidos seguintes ainda vão falhar
         public const int DeviceUndeliveredMs = 60000;    // aparelho: por quanto tempo um arquivo que ele não entregou é recusado sem perguntar de novo (cada pergunta tira o aparelho de ordem)
-        public const int DeviceSettleMs = 20000;         // aparelho respondendo fora de ordem: tempo sem nenhum pedido para ele se acertar (no iPhone, 8 s não bastam e 15 s bastam)
+        public const int DeviceSettleMs = 15000;         // aparelho respondendo fora de ordem: tempo sem nenhum pedido para ele se acertar (iPhone, medido em 2026-12-15 conferindo byte a byte: 5 e 10 s falham, 11 a 20 s acertam; 15 s dá folga)
         // ZIP
         public const long ZipExpandFreeBytes = 1L << 30;   // extrair: até isto de dados declarados o ZIP nunca é recusado pelo limite de expansão
         public const int ZipMaxExpandRatio = 100;          // extrair: acima do piso, recusa o ZIP que declara mais que isto vezes o próprio tamanho
