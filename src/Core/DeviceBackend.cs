@@ -167,6 +167,8 @@ namespace B.Explorer.Core
         // Copiar ou mover entre dois lugares. null: pode seguir.
         public static string CheckTransfer(bool move, string sourcePath, string destDir)
         {
+            if (ZipFolders.IsInside(destDir)) return ZipFolders.TextReadOnly;
+            if (move && ZipFolders.IsInside(sourcePath)) return ZipFolders.TextNoMove;
             bool from = DevicePath.Is(sourcePath), to = DevicePath.Is(destDir);
             if (!from && !to) return null;
             string[] parts;
@@ -177,13 +179,15 @@ namespace B.Explorer.Core
         }
 
         // Os comandos que mexem no item onde ele está, ou que o entregam ao Windows. null: pode seguir.
-        public static string CheckDelete(string path) { return DevicePath.Is(path) ? TextNoDelete : null; }
+        public static string CheckDelete(string path) { return DevicePath.Is(path) ? TextNoDelete : ZipFolders.IsInside(path) ? ZipFolders.TextReadOnly : null; }
         public static string CheckOpenFile(string path) { return DevicePath.Is(path) ? TextNoOpen : null; }
         public static string CheckClipboard(string path) { return DevicePath.Is(path) ? TextNoClipboard : null; }
-        public static string CheckProperties(string path) { return DevicePath.Is(path) ? TextNoProperties : null; }
+        public static string CheckProperties(string path) { return DevicePath.Is(path) ? TextNoProperties : ZipFolders.IsInside(path) ? ZipFolders.TextNoProperties : null; }
+        public static string CheckRename(string dir) { return ZipFolders.IsInside(dir) ? ZipFolders.TextReadOnly : null; }
 
         public static string CheckNewFolder(string dir)
         {
+            if (ZipFolders.IsInside(dir)) return ZipFolders.TextReadOnly;
             if (!DevicePath.Is(dir)) return null;
             string[] parts;
             if (!DevicePath.TryParts(dir, out parts)) return TextBadPath;
@@ -276,7 +280,9 @@ namespace B.Explorer.Core
         // O local que responde por um caminho.
         public static ILocation LocationOf(string path)
         {
-            return DevicePath.Is(path) ? (ILocation)DeviceLocation.Instance : FsLocation.Instance;
+            if (DevicePath.Is(path)) return DeviceLocation.Instance;
+            string zip = ZipFolders.ZipOf(path);
+            return zip != null ? ZipFolders.For(zip) : FsLocation.Instance;
         }
     }
 

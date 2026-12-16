@@ -311,6 +311,9 @@ namespace B.Explorer.UI
             MenuItem(menu, "Adicionar aos favoritos (Ctrl+D)", folder, delegate { Command(delegate { Commands.AddFavorite(this); }); });
             MenuItem(menu, "Copiar caminho", folder || selected > 0, delegate { Command(CopyPath); });
             menu.Items.Add(new ToolStripSeparator());
+            MenuItem(menu, FolderSize.TextMenuMeasure + " (Ctrl+Shift+S)", folder && !Active.InSearch && !Active.MeasuringSizes, delegate { Command(delegate { Active.MeasureFolders(); }); });
+            MenuItem(menu, FolderSize.TextMenuMap, folder && !Active.InSearch, delegate { Command(delegate { SpaceMap.OpenFor(this); }); });
+            menu.Items.Add(new ToolStripSeparator());
             MenuItem(menu, SearchRules.TextMenuSearch, folder, delegate { Commands.Search(this); });
             if (Active.InSearch)
             {

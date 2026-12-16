@@ -3,7 +3,8 @@ using System;
 namespace B.Explorer.Core
 {
     [Flags]
-    public enum ItemFlags { None = 0, Directory = 1, Hidden = 2, System = 4, ReadOnly = 8, CloudOnly = 16, DirLink = 32 }
+    public enum ItemFlags { None = 0, Directory = 1, Hidden = 2, System = 4, ReadOnly = 8, CloudOnly = 16, DirLink = 32,
+                           Measured = 64 }   // pasta com o tamanho de dentro já somado (FolderSize) em Size
 
     // Máscaras de atributos do Windows usadas em mais de um lugar.
     public static class AttrMask

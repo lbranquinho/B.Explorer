@@ -15,7 +15,7 @@ namespace B.Explorer.UI
     // mostra "Este Computador" (CurrentPath == "") e se atualiza sozinho quando a pasta muda no disco.
     // A thread da interface só desenha: listar, Stat, espaço livre, unidades, USB e o vigia da pasta rodam em threads de
     // trabalho. Cada carga tem um número (_gen); o que volta de uma carga que já não é a atual é descartado.
-    public sealed class Pane : Panel, IThemed
+    public sealed partial class Pane : Panel, IThemed
     {
         public event Action Activated;   // ganhou o foco
         public event Action Loaded;      // terminou de listar (na thread da interface, depois do último redesenho)
@@ -91,7 +91,7 @@ namespace B.Explorer.UI
 
             _list.ItemActivated += OnItemActivated;
             _list.KeyPress += OnListKeyPress;
-            _list.SelectedIndexChanged += delegate { StatusSoon(); };
+            _list.SelectedIndexChanged += delegate { StatusSoon(); QuickLook.Follow(this); };
             _list.VirtualItemsSelectionRangeChanged += delegate { StatusSoon(); };
             _list.KeyUp += delegate { StatusSoon(); };
             _list.MouseUp += delegate { StatusSoon(); };
@@ -346,6 +346,7 @@ namespace B.Explorer.UI
             UiTrace.End();
             _cts = cts;
             int gen = ++_gen;
+            _patching = false;   // a correção a caminho não vale mais (o gen mudou)
             bool sameFolder = SamePath(path, _path);
             _path = path;
             _loading = true;
@@ -364,6 +365,7 @@ namespace B.Explorer.UI
                 _refreshTimer.Stop();
                 if (!sameFolder)
                 {
+                    ForgetSizes();
                     StopWatcher();
                     _list.ThumbsReset();   // as miniaturas da pasta de onde se sai: cancela as que vinham e solta as guardadas
                     _free = -1;
@@ -387,12 +389,12 @@ namespace B.Explorer.UI
             else if (!whole) _clock = null;
 #endif
             UpdateStatus();
-            bool wantWatcher = !_parked && path.Length > 0 && !DevicePath.Is(path) && (_watch == null || !SamePath(_watchPath, path));
+            bool wantWatcher = !_parked && path.Length > 0 && !DevicePath.Is(path) && !ZipFolders.IsInside(path) && (_watch == null || !SamePath(_watchPath, path));
             ILocation loc = DeviceRules.LocationOf(path);
             CancellationToken ct = cts.Token;
             _deliverMs = 0;
             ListModel m = _list.Model;
-            var order = new SortOrder { Key = m.Key, Ascending = m.Ascending, KeepOrder = m.KeepOrder };
+            var order = new SortOrder { Key = m.Key, Ascending = m.Ascending, KeepOrder = m.KeepOrder, Sizes = SizesSnapshot() };
             UiTrace.Begin("lançar a listagem");
             _ejected = false;   // qualquer carga nova vale por cima de uma unidade que tinha sido solta
             WorkGate gate = _diskWork;
@@ -410,8 +412,13 @@ namespace B.Explorer.UI
             public SortKey Key;
             public bool Ascending, KeepOrder;
             public bool Folder;   // resultados de busca: a chave Type ordena pela pasta do item
+            public Dictionary<string, long> Sizes;   // pastas já medidas (cópia): os itens novos já chegam com o tamanho
 
-            public ListModel.Prepared Prepare(IList<Item> items) { return ListModel.Prepare(items, Key, Ascending, KeepOrder, Folder); }
+            public ListModel.Prepared Prepare(IList<Item> items)
+            {
+                FolderSize.Apply(items, Sizes);
+                return ListModel.Prepare(items, Key, Ascending, KeepOrder, Folder);
+            }
         }
 
         // Thread de trabalho.
@@ -768,25 +775,65 @@ namespace B.Explorer.UI
             // um aparelho não é uma pasta do Windows: o menu é o do programa
             // os resultados da busca também: os itens vêm de pastas diferentes e o fundo não é uma pasta
             if (_search != null || DevicePath.Is(_path) || (sel.Count > 0 && DevicePath.Is(sel[0].Path))) { ShowOwnMenu(form, screen, sel); return; }
-            bool shown;
-            ShellMenu.VerbHandler = delegate(string verb) { return RunMenuVerb(form, verb, sel); };
-            try
+            // o menu do Windows roda em outra thread: a janela segue viva enquanto ele monta, aparece e executa
+            if (ShellMenu.Building) return;   // o anterior ainda está sendo montado; o prazo dele responde
+            string at = _path;
+            ShellMenu.VerbRoute route = delegate(string verb, Keys mods)
             {
-                shown = sel.Count > 0 ? ShellMenu.ShowForItems(_list, screen, PathsOf(sel)) : ShellMenu.ShowForBackground(_list, screen, _path);
-            }
-            finally { ShellMenu.VerbHandler = null; }
-            if (IsDisposed) return;
-            if (!shown) { ShowOwnMenu(form, screen, sel); return; }
-            if (ShellMenu.LastError != null) Say(ShellMenu.LastError);
-            if (!Navigating) Reload();   // "Abrir" numa pasta já foi para ela
+                // a janela seguiu viva com o menu aberto: um comando do programa só vale para a pasta e a seleção do clique
+                if (!string.Equals(at, _path, StringComparison.OrdinalIgnoreCase) || !SameItems(sel, Selection))
+                {
+                    Say(CommandRules.TextMenuStale);
+                    return true;
+                }
+                return RunMenuVerb(form, verb, mods, sel);
+            };
+            ShellMenu.MenuDone done = delegate(bool shown, string error)
+            {
+                try
+                {
+                    if (IsDisposed) return;
+                    if (!shown)
+                    {
+                        // só se a pasta ainda é a mesma: o menu próprio fala da seleção de quando o botão foi clicado
+                        if (string.Equals(at, _path, StringComparison.OrdinalIgnoreCase) && !Commands.RefusedWhileClosing(form))
+                            ShowOwnMenu(form, screen, sel);
+                        return;
+                    }
+                    if (error != null) Say(error);
+                    if (!Navigating) Reload();   // "Abrir" numa pasta já foi para ela
+                }
+                finally
+                {
+#if DEV
+                    MenusDone++;
+#endif
+                }
+            };
+            if (sel.Count > 0) ShellMenu.ShowForItems(_list, screen, PathsOf(sel), route, done);
+            else ShellMenu.ShowForBackground(_list, screen, _path, route, done);
         }
 
-        // O que o programa já faz vai pelos comandos dele (motor, fila e desfazer); o resto fica com o Windows.
-        bool RunMenuVerb(MainForm form, string verb, IList<Item> sel)
+        static bool SameItems(IList<Item> a, IList<Item> b)
         {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+                if (!string.Equals(a[i].Path, b[i].Path, StringComparison.OrdinalIgnoreCase)) return false;
+            return true;
+        }
+
+#if DEV
+        // Para o condutor de teste: quantos pedidos de menu do Windows já terminaram (o menu próprio, se veio, já apareceu).
+        internal static int MenusDone;
+#endif
+
+        // O que o programa já faz vai pelos comandos dele (motor, fila e desfazer); o resto fica com o Windows.
+        bool RunMenuVerb(MainForm form, string verb, Keys mods, IList<Item> sel)
+        {
+            if (IsDisposed || Commands.RefusedWhileClosing(form)) return true;
             switch (CommandRules.MenuRoute(verb, sel.Count))
             {
-                case CommandRules.MenuDelete: Commands.Delete(form, (ModifierKeys & Keys.Shift) != 0); return true;
+                case CommandRules.MenuDelete: Commands.Delete(form, (mods & Keys.Shift) != 0); return true;
                 case CommandRules.MenuRename: Commands.Rename(form); return true;
                 case CommandRules.MenuCopy: Commands.ClipboardCopy(form, false); return true;
                 case CommandRules.MenuCut: Commands.ClipboardCopy(form, true); return true;
@@ -1008,6 +1055,8 @@ namespace B.Explorer.UI
         {
             public FileSystemWatcher W, Self;
             public int Fired, Failed;
+            // Os nomes que mudaram: com poucos, o painel corrige só eles em vez de reler a pasta.
+            public readonly WatchNames Names = new WatchNames(Tuning.WatchPatchMax);
         }
 
         // Thread de trabalho: abrir o vigia toca o disco.
@@ -1026,12 +1075,25 @@ namespace B.Explorer.UI
                         InternalBufferSize = Tuning.WatchBufferBytes
                     };
                     var box = new Watch { W = w };
-                    FileSystemEventHandler changed = delegate { Signal(box, false); };
+                    FileSystemEventHandler changed = delegate(object o, FileSystemEventArgs e)
+                    {
+                        box.Names.Add(e.Name);
+                        Signal(box, false);
+                    };
                     w.Changed += changed;
                     w.Created += changed;
                     w.Deleted += changed;
-                    w.Renamed += delegate { Signal(box, false); };
-                    w.Error += delegate { Signal(box, true); };
+                    w.Renamed += delegate(object o, RenamedEventArgs e)
+                    {
+                        box.Names.Add(e.OldName);
+                        box.Names.Add(e.Name);
+                        Signal(box, false);
+                    };
+                    w.Error += delegate
+                    {
+                        box.Names.Overflow();
+                        Signal(box, true);
+                    };
                     w.EnableRaisingEvents = true;
                     box.Self = OpenSelfWatch(box, path, p != path);   // na mesma forma que deu certo para a pasta
                     return box;
@@ -1057,9 +1119,10 @@ namespace B.Explorer.UI
                     NotifyFilter = NotifyFilters.DirectoryName,
                     InternalBufferSize = Tuning.SelfWatchBufferBytes
                 };
-                s.Deleted += delegate { Signal(box, false); };
-                s.Renamed += delegate { Signal(box, false); };   // vale o nome antigo ou o novo
-                s.Error += delegate { Signal(box, true); };
+                // a própria pasta sumiu ou mudou de nome: só a releitura inteira decide o que mostrar
+                s.Deleted += delegate { box.Names.Overflow(); Signal(box, false); };
+                s.Renamed += delegate { box.Names.Overflow(); Signal(box, false); };   // vale o nome antigo ou o novo
+                s.Error += delegate { box.Names.Overflow(); Signal(box, true); };
                 s.EnableRaisingEvents = true;
                 return s;
             }
@@ -1140,10 +1203,14 @@ namespace B.Explorer.UI
         }
 
         // Nunca duas recargas juntas; entre elas, pelo menos WatchDelayMs e o dobro do tempo da última.
+        // Poucos nomes mudados: corrige só eles logo. Pasta inteira a reler: espera mais quanto mais a pasta demora a listar.
+        bool PatchOnly { get { return _watch != null && !_watch.Names.WantsWhole; } }
+        int WholeDelayMs { get { return Math.Max(Tuning.WatchDelayMs, 2 * _lastLoadMs); } }
+
         void ArmRefresh()
         {
             if (_refreshTimer.Enabled) return;
-            _refreshTimer.Interval = Math.Max(Tuning.WatchDelayMs, 2 * _lastLoadMs);
+            _refreshTimer.Interval = PatchOnly ? Tuning.WatchPatchMs : WholeDelayMs;
             _refreshTimer.Start();
         }
 
@@ -1151,11 +1218,84 @@ namespace B.Explorer.UI
         {
             _refreshTimer.Stop();
             if (_search != null) { _refreshPending = false; return; }   // os resultados não se releem sozinhos
-            if (_loading || !_refreshPending) return;   // a carga em andamento rearma ao terminar
+            if (_loading || _patching || !_refreshPending) return;   // a carga em andamento rearma ao terminar
+            if (!PatchOnly && _refreshTimer.Interval < WholeDelayMs)
+            {
+                // armado para corrigir poucos nomes, mas agora é a pasta inteira: espera o tempo da releitura
+                _refreshTimer.Interval = WholeDelayMs;
+                _refreshTimer.Start();
+                return;
+            }
             _refreshPending = false;
+            List<string> names = _watch == null ? null : _watch.Names.Take();
+            if (names != null)
+            {
+                if (names.Count > 0) StartPatch(names);
+                return;
+            }
             UiTrace.Begin("vigia: pedir releitura");
             Load(_path, null, true);
             UiTrace.End();
+        }
+
+        // ------------------------------------------------------------ correção pelo vigia
+
+        bool _patching;   // consultando os nomes que mudaram; a releitura e outra correção esperam
+
+        // Consulta só os nomes que o vigia viu mudar, fora da interface, e corrige a lista com eles.
+        void StartPatch(List<string> names)
+        {
+            _patching = true;
+            int gen = _gen;
+            string path = _path;
+            ILocation loc = DeviceRules.LocationOf(path);
+            ListModel m = _list.Model;
+            var order = new SortOrder { Key = m.Key, Ascending = m.Ascending, KeepOrder = m.KeepOrder, Sizes = SizesSnapshot() };
+            WorkGate gate = _diskWork;
+            gate.Enter();
+            Starter.Shared.Run(delegate
+            {
+                try
+                {
+                    var fresh = new List<Item>(names.Count);
+                    bool failed = false;
+                    foreach (string n in names)
+                    {
+                        Item it;
+                        try { it = loc.Stat(PathUtil.Combine(path, n)); }
+                        catch (Exception) { failed = true; break; }   // sem resposta certa de um nome: relê tudo
+                        if (it == null) continue;   // saiu da pasta
+                        if (PathUtil.IsTempName(it.Name)) it.Flags |= ItemFlags.Hidden;   // temporário de uma cópia em andamento
+                        fresh.Add(it);
+                    }
+                    ListModel.Prepared p = failed ? null : order.Prepare(fresh);
+                    Post(gen, delegate { FinishPatch(names, p); }, delegate { _patching = false; });
+                }
+                finally { gate.Exit(); }
+            });
+        }
+
+        void FinishPatch(List<string> names, ListModel.Prepared fresh)
+        {
+            _patching = false;
+            if (fresh == null)
+            {
+                if (!_loading) Load(_path, null, true);
+                return;
+            }
+            UiTrace.Begin("vigia: corrigir " + names.Count + " nomes");
+            try
+            {
+                _list.Model.Patch(names, fresh);
+                _list.Reload();
+#if DEV
+                UiTrace.Write("vigia-correcao", names.Count + " nomes, " + fresh.Count + " presentes (" + _path + ")");
+#endif
+                PlaceEditor();
+                UpdateStatus();
+            }
+            finally { UiTrace.End(); }
+            if (_refreshPending) ArmRefresh();
         }
 
         // ------------------------------------------------------------ selo USB
@@ -1249,6 +1389,15 @@ namespace B.Explorer.UI
                 case Keys.Control | Keys.R: Reload(); return true;
                 case Keys.Control | Keys.L: _address.BeginEdit(); return true;
                 case Keys.Control | Keys.F: BeginSearch(); return true;
+                case Keys.Control | Keys.Shift | Keys.S: MeasureFolders(); return true;
+                case Keys.Space:
+                    // Espaço na lista: espia o item (abre e fecha a janela); com o filtro aberto o Espaço é digitado nele
+                    if (_list.Focused && !_filter.Visible)
+                    {
+                        var main = FindForm() as MainForm;
+                        if (main != null) { QuickLook.Toggle(main); return true; }
+                    }
+                    break;
                 case Keys.Control | Keys.Enter:
                     if (_search != null && _list.Focused) { ShowInFolder(); return true; }
                     break;
@@ -1285,6 +1434,7 @@ namespace B.Explorer.UI
             base.OnEnter(e);
             Action h = Activated;
             if (h != null) h();
+            QuickLook.Follow(this);
         }
 
         // ------------------------------------------------------------ comparar pastas
@@ -1460,7 +1610,7 @@ namespace B.Explorer.UI
                         int wait = SearchDelayMsForTest;
                         if (wait > 0) ct.WaitHandle.WaitOne(wait);
 #endif
-                    }, ct);
+                    }, ct, loc is FsLocation ? Tuning.SearchThreads : 1);
             }
             catch (OperationCanceledException) { cancelled = true; }
             catch (Exception ex)
@@ -1553,6 +1703,16 @@ namespace B.Explorer.UI
             _list.SearchBase = null;
             CloseFilter(false);   // o filtro valia para os resultados
             if (focused) _list.Focus();
+        }
+
+        // O item que a espiada mostra: o selecionado, se for um só; senão o que tem o foco.
+        internal Item PreviewItem
+        {
+            get
+            {
+                IList<Item> sel = Selection;
+                return sel.Count == 1 ? sel[0] : _list.FocusedItemOrNull;
+            }
         }
 
         // "Abrir local do item" (Ctrl+Enter): vai para a pasta do resultado, com ele selecionado.
@@ -1827,6 +1987,7 @@ namespace B.Explorer.UI
                 _gen++;
                 _usbGen++;
                 if (_cts != null) _cts.Cancel();
+                ForgetSizes();
                 StopWatcher();
                 _statusTimer.Dispose();
                 _searchTimer.Dispose();

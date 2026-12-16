@@ -84,7 +84,13 @@ namespace B.Explorer.Core
                 XxHash64 hash = verify ? new XxHash64() : null;
 
                 // item.Size só escolhe o caminho (um link simbólico informa 0): quem diz onde o arquivo acaba é o leitor.
-                long total = item.Size >= Tuning.LargeFile
+                long total;
+                if (TryClone(reader, writer, item, gate, ct, onBytes, out total))
+                {
+                    // clonado sem ler: a conferência precisa do resumo da origem, lido agora (só leitura, sem gravar)
+                    if (verify) total = HashOnly(reader, hash, gate, ct);
+                }
+                else total = item.Size >= Tuning.LargeFile
                     ? CopyWithReaderThread(reader, writer, hash, gate, ct, onBytes)
                     : CopyInline(reader, writer, hash, gate, ct, onBytes);
 
@@ -124,6 +130,46 @@ namespace B.Explorer.Core
                 if (reader != null) reader.Dispose();
                 if (writer != null) writer.Dispose();
             }
+        }
+
+        // Clonagem de blocos (ver BlockClone): só de um arquivo do disco para outro do disco, a partir de
+        // Tuning.CloneMinBytes. false: nada foi feito e a cópia segue pelo caminho normal.
+        static bool TryClone(IReader reader, IWriter writer, Item item, PauseGate gate, CancellationToken ct, Action<int> onBytes, out long total)
+        {
+            total = 0;
+            var r = reader as FsReader;
+            var w = writer as FsWriter;
+            if (r == null || w == null || item.Size < Tuning.CloneMinBytes) return false;
+            long size = r.CurrentSize;
+            if (size < Tuning.CloneMinBytes) return false;
+            Action<long> done = null;
+            if (onBytes != null) done = delegate(long n) { onBytes((int)n); };
+            if (!w.CloneFrom(r, size, gate, ct, done)) return false;
+            total = size;
+            return true;
+        }
+
+        // Só lê a origem até o fim, somando no resumo. Devolve os bytes lidos.
+        static long HashOnly(IReader reader, XxHash64 hash, PauseGate gate, CancellationToken ct)
+        {
+            long total = 0;
+            Block b = BlockPool.Rent();
+            try
+            {
+                using (CancelReadOn(ct, reader))
+                {
+                    for (;;)
+                    {
+                        Checkpoint(gate, ct);
+                        int n = ReadOrCancelled(reader, b, ct);
+                        if (n == 0) break;
+                        hash.Append(b.Ptr, n);
+                        total += n;
+                    }
+                }
+            }
+            finally { BlockPool.Return(b); }
+            return total;
         }
 
         static void Checkpoint(PauseGate gate, CancellationToken ct)

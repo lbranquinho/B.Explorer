@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 
 namespace B.Explorer.Core
@@ -12,10 +13,12 @@ namespace B.Explorer.Core
         public readonly bool Wildcards;
         readonly string _folded;            // minúsculo e sem acento
         readonly string _foldedNoExt;       // molde terminado em ".*": o mesmo sem esse fim (casa o nome sem extensão), ou null
+        public readonly SearchFilter Filter;   // tamanho:, data:, tipo:, conteudo: (null sem filtros)
 
-        SearchPattern(string text, bool wildcards, string folded)
+        SearchPattern(string text, bool wildcards, string folded, SearchFilter filter)
         {
             Text = text;
+            Filter = filter;
             Wildcards = wildcards;
             _folded = folded;
             if (wildcards && folded.Length > 2 && folded.EndsWith(".*", StringComparison.Ordinal))
@@ -25,13 +28,45 @@ namespace B.Explorer.Core
         // null quando o texto não serve; error diz por quê.
         public static SearchPattern Parse(string text, out string error)
         {
+            return Parse(text, DateTime.Now, out error);
+        }
+
+        // nowLocal: o "hoje" de data:hoje, data:semana... (os testes dão o dia).
+        public static SearchPattern Parse(string text, DateTime nowLocal, out string error)
+        {
             error = null;
             string t = (text ?? "").Trim();
             if (t.Length == 0) { error = SearchRules.TextEmpty; return null; }
-            if (t.IndexOfAny(Forbidden) >= 0) { error = SearchRules.TextBadChars; return null; }
-            bool wild = t.IndexOf('*') >= 0 || t.IndexOf('?') >= 0;
-            return new SearchPattern(t, wild, Fold(t));
+            string name;
+            SearchFilter filter;
+            if (!SearchFilter.Split(t, nowLocal, out name, out filter, out error)) return null;
+            if (name.Length == 0)
+            {
+                if (filter == null) { error = SearchRules.TextEmpty; return null; }
+                return new SearchPattern(t, true, "*", filter);   // só filtros: qualquer nome
+            }
+            if (name.IndexOfAny(Forbidden) >= 0) { error = SearchRules.TextBadChars; return null; }
+            bool wild = name.IndexOf('*') >= 0 || name.IndexOf('?') >= 0;
+            return new SearchPattern(t, wild, Fold(name), filter);
         }
+
+        // O nome e os filtros. O conteúdo lê o arquivo: só depois de o resto casar.
+        public bool Matches(Item it, CancellationToken ct)
+        {
+            if (it == null || !Matches(it.Name)) return false;
+            return Filter == null || Filter.Matches(it, ct);
+        }
+
+        // Antes de andar: com conteudo:, pergunta ao índice do Windows pelos documentos dentro de root.
+        internal void Prepare(ILocation loc, string root, CancellationToken ct)
+        {
+            if (Filter == null || Filter.Content == null || !(loc is FsLocation)) return;
+            Func<string, string, CancellationToken, HashSet<string>> find = IndexLookup;
+            Filter.IndexHits = find == null ? null : find(root, Filter.Content, ct);
+        }
+
+        // Os testes trocam (ou desligam) o índice do Windows.
+        public static Func<string, string, CancellationToken, HashSet<string>> IndexLookup = WinSearch.Find;
 
         // O que um nome de arquivo não pode ter (fora * e ?, que aqui são os coringas).
         static readonly char[] Forbidden = { '\\', '/', ':', '"', '<', '>', '|' };
@@ -124,6 +159,7 @@ namespace B.Explorer.Core
             if (loc == null) throw new ArgumentNullException("loc");
             if (pattern == null) throw new ArgumentNullException("pattern");
             if (progress == null) throw new ArgumentNullException("progress");
+            pattern.Prepare(loc, root, ct);
             var pending = new Stack<string>();   // pastas por listar; a de cima é a próxima
             var subdirs = new List<string>();
             Exception fromFound = null;   // o que found lançou, para não ser confundido com falha da listagem
@@ -147,7 +183,7 @@ namespace B.Explorer.Core
                             if (PathUtil.IsTempName(name)) it.Flags |= ItemFlags.Hidden;   // temporário de uma cópia em andamento
                             if (!includeHidden && (it.Flags & (ItemFlags.Hidden | ItemFlags.System)) != 0) continue;
                             if (it.IsDir && (it.Flags & ItemFlags.DirLink) == 0) subdirs.Add(it.Path);
-                            if (!pattern.Matches(name)) continue;
+                            if (!pattern.Matches(it, ct)) continue;
                             if (hits == null) hits = new List<Item>();
                             hits.Add(it);
                         }
@@ -195,6 +231,137 @@ namespace B.Explorer.Core
                 if (tick != null) tick();
             }
         }
+
+        // A mesma busca com várias threads listando pastas ao mesmo tempo (só para o disco: um aparelho atende um pedido por
+        // vez). As regras são as de Run; muda só a ordem em que as pastas chegam. found e tick nunca rodam ao mesmo tempo
+        // (um de cada vez, sob trava), mas podem rodar em qualquer uma das threads.
+        public static void Run(ILocation loc, string root, SearchPattern pattern, bool includeHidden, SearchProgress progress,
+                               Action<IList<Item>> found, Action tick, CancellationToken ct, int threads)
+        {
+            if (threads <= 1)
+            {
+                Run(loc, root, pattern, includeHidden, progress, found, tick, ct);
+                return;
+            }
+            if (loc == null) throw new ArgumentNullException("loc");
+            if (pattern == null) throw new ArgumentNullException("pattern");
+            if (progress == null) throw new ArgumentNullException("progress");
+            pattern.Prepare(loc, root, ct);
+            var sync = new object();
+            var pending = new Stack<string>();
+            pending.Push(root);
+            int active = 0;
+            bool stop = false, truncated = false;
+            Exception fatal = null;
+            using (var linked = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                CancellationToken lct = linked.Token;
+                ThreadStart work = delegate
+                {
+                    try
+                    {
+                        while (true)
+                        {
+                            string dir;
+                            lock (sync)
+                            {
+                                while (pending.Count == 0 && active > 0 && !stop) Monitor.Wait(sync);
+                                if (stop || pending.Count == 0 || lct.IsCancellationRequested)
+                                {
+                                    Monitor.PulseAll(sync);
+                                    return;
+                                }
+                                dir = pending.Pop();
+                                active++;
+                            }
+                            var subdirs = new List<string>();
+                            var hits = new List<Item>();
+                            Exception listError = null;
+                            try
+                            {
+                                loc.List(dir, delegate(IList<Item> chunk)
+                                {
+                                    lct.ThrowIfCancellationRequested();
+                                    Filter(chunk, pattern, includeHidden, subdirs, hits, lct);
+                                }, lct);
+                            }
+                            catch (OperationCanceledException) { if (lct.IsCancellationRequested) listError = null; else listError = new IOException("cancelada"); }
+                            catch (Exception ex) { listError = ex; }
+                            lock (sync)
+                            {
+                                active--;
+                                try
+                                {
+                                    if (stop || lct.IsCancellationRequested) continue;
+                                    if (listError != null) progress.Skip(dir, listError);
+                                    else progress.Seen();
+                                    if (hits.Count > 0)
+                                    {
+                                        long room = Math.Max(0, Tuning.SearchMaxResults - progress.Matches);
+                                        bool full = hits.Count >= room;
+                                        if (hits.Count > room) hits.RemoveRange((int)room, hits.Count - (int)room);
+                                        if (hits.Count > 0)
+                                        {
+                                            progress.Found(hits.Count);
+                                            if (found != null) found(hits);
+                                        }
+                                        if (full)
+                                        {
+                                            truncated = true;
+                                            stop = true;
+                                            progress.Truncate();
+                                            if (tick != null) tick();
+                                            linked.Cancel();
+                                            continue;
+                                        }
+                                    }
+                                    for (int i = subdirs.Count - 1; i >= 0; i--) pending.Push(subdirs[i]);
+                                    if (tick != null) tick();
+                                }
+                                finally { Monitor.PulseAll(sync); }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // erro de found ou de tick (ou da própria busca): a busca inteira falha com ele
+                        lock (sync)
+                        {
+                            if (fatal == null) fatal = ex;
+                            stop = true;
+                            Monitor.PulseAll(sync);
+                        }
+                        try { linked.Cancel(); }
+                        catch (ObjectDisposedException) { }
+                    }
+                };
+                var extra = new Thread[threads - 1];
+                for (int i = 0; i < extra.Length; i++)
+                {
+                    extra[i] = new Thread(work) { IsBackground = true, Name = "pg-busca" };
+                    extra[i].Start();
+                }
+                work();
+                foreach (Thread t in extra) t.Join();
+            }
+            if (fatal != null) throw new InvalidOperationException(fatal.Message, fatal);
+            if (!truncated) ct.ThrowIfCancellationRequested();
+        }
+
+        // Os achados de um bloco e as pastas a percorrer, pelas regras de Run.
+        static void Filter(IList<Item> chunk, SearchPattern pattern, bool includeHidden, List<string> subdirs, List<Item> hits, CancellationToken ct)
+        {
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                Item it = chunk[i];
+                if (it == null) continue;
+                string name = it.Name ?? "";
+                if (PathUtil.IsTempName(name)) it.Flags |= ItemFlags.Hidden;   // temporário de uma cópia em andamento
+                if (!includeHidden && (it.Flags & (ItemFlags.Hidden | ItemFlags.System)) != 0) continue;
+                if (it.IsDir && (it.Flags & ItemFlags.DirLink) == 0) subdirs.Add(it.Path);
+                if (pattern.Matches(it, ct)) hits.Add(it);
+            }
+        }
     }
 
     // Os textos da busca e as contas que dá para testar sem a janela.
@@ -206,7 +373,7 @@ namespace B.Explorer.Core
         public const string TextNotInResults = "Não disponível nos resultados da busca. Use \"Abrir local do item\" (Ctrl+Enter) para ir à pasta.";
         public const string TextOtherIsResults = "O outro painel mostra resultados de busca. Escolha uma pasta nele.";
         public const string TextPickOne = "Selecione um resultado para abrir o local dele.";
-        public const string TextHint = "Enter busca nas subpastas · Esc fecha · * e ? são coringas";
+        public const string TextHint = "Enter busca nas subpastas · Esc fecha · * e ? coringas · tamanho:>10mb data:semana tipo:imagem conteudo:\"texto\"";
         public const string TextMenuSearch = "Buscar nesta pasta (Ctrl+F)";
         public const string TextMenuShowInFolder = "Abrir local do item (Ctrl+Enter)";
         public const string TextMenuClose = "Fechar a busca (Esc)";

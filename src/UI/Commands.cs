@@ -599,7 +599,7 @@ namespace B.Explorer.UI
         // é o do topo da pilha.
         static void ExtractCancelled(MainForm f, Job j)
         {
-            if (!(j.Spec.Source is ZipLocation) || j.Snapshot().State != JobState.Cancelled) return;
+            if (!ZipFolders.IsZip(j.Spec.Source) || j.Snapshot().State != JobState.Cancelled) return;
             int files, dirs;
             ZipRules.CountExtracted(j.Journal.CopyAfterPasses(), out files, out dirs);   // espera a passada parar de escrever
             if (files + dirs == 0) return;
@@ -714,6 +714,8 @@ namespace B.Explorer.UI
             if (p.CurrentPath.Length == 0) { Say(f, CommandRules.TextNotInComputer); return; }
             if (RefusedInResults(f, p)) return;
             IList<Item> sel = p.Selection;
+            string ro = DeviceRules.CheckRename(p.CurrentPath);
+            if (ro != null) { Say(f, ro); return; }
             if (sel.Count > 1) { RenameMany(f, p, sel); return; }
             Item it = p.List.FocusedItemOrNull;
             if (it == null) { Say(f, CommandRules.TextPickItems); return; }
@@ -920,8 +922,9 @@ namespace B.Explorer.UI
         {
             if (item == null) return;
             Pane p = f.Active;
-            if (p.CurrentPath.Length == 0 || item.IsDir) { p.Navigate(item.Path); return; }
+            if (p.CurrentPath.Length == 0 || item.IsDir || ZipFolders.OpensAsFolder(item)) { p.Navigate(item.Path); return; }
             if (RefusedWhileClosing(f)) return;   // o programa do arquivo abriria com a janela saindo
+            if (ZipFolders.IsInside(item.Path)) { OpenFromZip(f, item); return; }
             string refused = DeviceRules.CheckOpenFile(item.Path);
             if (refused != null) { Say(f, refused); return; }
             string path = item.Path, name = item.Name ?? PathUtil.Name(item.Path);
@@ -944,6 +947,32 @@ namespace B.Explorer.UI
                 }
                 try { ShellOpen.Open(path); }
                 catch (Exception ex) { Say(f, CommandRules.OpenFailed(name, ex.Message)); }
+            });
+        }
+
+        // Um arquivo de dentro do ZIP: extrai só ele para a pasta temporária do programa e abre a cópia.
+        static void OpenFromZip(MainForm f, Item item)
+        {
+            string path = item.Path, name = item.Name ?? PathUtil.Name(item.Path);
+            Say(f, ZipFolders.TextOpening);
+            Starter.Shared.Run(delegate
+            {
+                string copy;
+                try { copy = ZipFolders.ExtractForOpen(path, CancellationToken.None); }
+                catch (Exception ex)
+                {
+                    Say(f, CommandRules.OpenFailed(name, ex.Message));
+                    return;
+                }
+                OnSta(delegate
+                {
+                    try
+                    {
+                        ShellOpen.Open(copy);
+                        Say(f, null);
+                    }
+                    catch (Exception ex) { Say(f, CommandRules.OpenFailed(name, ex.Message)); }
+                });
             });
         }
 

@@ -194,7 +194,7 @@ namespace B.Explorer.Core
             bool zip = spec.ZipName != null;
             if (zip && (spec.Kind != JobKind.Copy || pairs || spec.ZipName.Length == 0))
                 throw new ArgumentException("Compactar é uma cópia sem pares, com o nome do ZIP.", "spec");
-            _elevatable = !zip && !(spec.Source is ZipLocation);
+            _elevatable = !zip && !ZipFolders.IsZip(spec.Source);
             _spec = spec;
             _devices = new DeviceWait(spec.Source, spec.Dest, delegate(bool waiting, string why) { Change(delegate { _waiting = waiting; _waitWhy = why; }); });
             if (pairs)

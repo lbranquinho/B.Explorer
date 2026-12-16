@@ -205,8 +205,8 @@ namespace B.Explorer.App
                     return true;
             }
             if (v == "marcacao" || v == "soltar" || v == "censo" || v == "falharordenar" || v == "menuprobe" || v == "filatexto" || v == "favlista" || v == "tabelafontes" || v == "comparar" || v == "compsel" || v == "compfim" || v == "compver" ||
-                v == "ejetarver" || v == "abas" || v == "buscaver" || v == "buscacancelar" || v == "buscafechar" || v == "buscalocal" || v == "buscacaixa" || v == "miniaturas") return true;
-            foreach (string p in new[] { "newfolder:", "rename:", "shot:", "confirm:", "properties:", "rolar:", "digitar:", "tecla:", "botao:", "sobre:", "teclas:", "menu:", "menuverb:",
+                v == "ejetarver" || v == "abas" || v == "buscaver" || v == "buscacancelar" || v == "buscafechar" || v == "buscalocal" || v == "buscacaixa" || v == "miniaturas" || v == "tamanhos") return true;
+            foreach (string p in new[] { "newfolder:", "rename:", "shot:", "confirm:", "properties:", "rolar:", "digitar:", "tecla:", "botao:", "sobre:", "teclas:", "menu:", "menuverb:", "menulento:", "espiar:", "mapa:",
                 "selecionar:", "reentrar:", "ordenar:", "abrir:", "medir:", "foco:", "conferir:", "fila:", "aguardar:", "usar:", "fechar:", "travar:", "copiapresa:", "fecharpresa:", "sessao:", "resolve:", "detailshot:", "optionsshot:", "barramenu:", "favmenu:", "favabrir:", "favremover:", "opcoes:", "admin:", "segundoplano:", "zipcancel:", "lote:", "comparar:", "buscar:", "buscar&:", "buscalenta:", "aba:", "ejetar:", "modo:", "miniaturas:", "miniatura:", "miniaturalenta:", "medirrolagem:", "clicar:", "ativar:", "fim:" })
                 if (v.StartsWith(p, StringComparison.Ordinal) && v.Length > p.Length) return true;
             return false;
@@ -804,6 +804,20 @@ namespace B.Explorer.App
                     return true;
                 case "menu":
                     ShowMenu(arg, next);
+                    return true;
+                case "tamanhos":
+                    MeasureDirs(next);
+                    return true;
+                case "mapa":
+                    MapShot(arg, next);
+                    return true;
+                case "espiar":
+                    Peek(arg, next);
+                    return true;
+                case "menulento":
+                    // menulento:<ms>: os próximos menus do Windows esperam isto antes de montar (extensão lenta)
+                    B.Explorer.Shell.ShellMenu.DelayMs = int.Parse(arg);
+                    next();
                     return true;
                 case "menuverb":
                     ChooseFromMenu(arg, next);
@@ -2275,28 +2289,10 @@ namespace B.Explorer.App
             FileList list = _form.LeftPane.List;
             IntPtr lp = MenuPoint(keyboard);
             string seen = "nenhum menu apareceu em 15 s";
-            int ticks = 0, found = 0;
-            var poll = new Timer { Interval = 200 };
-            poll.Tick += delegate
-            {
-                ticks++;
-                IntPtr w = MenuWindow();
-                if (w != IntPtr.Zero) found++;
-                if (found < 8 && ticks < 75) return;   // aberto há pouco: espera a animação, os ícones e o texto
-                poll.Dispose();
-                if (w != IntPtr.Zero)
-                {
-                    RECT rr;
-                    GetWindowRect(w, out rr);
-                    seen = "aberto (" + (rr.Right - rr.Left) + "x" + (rr.Bottom - rr.Top) + "); " + CaptureNative(w, png);
-                    EndMenu();   // fecha sem escolher
-                }
-            };
-            poll.Start();
-            Commands.LastMessage = null;
-            // a mensagem só volta quando o menu fecha
-            SendMessageW(list.Handle, 0x7B /*WM_CONTEXTMENU*/, (UIntPtr)(ulong)list.Handle.ToInt64(), lp);
-            poll.Dispose();
+            int ticks = 0, found = 0, before = Pane.MenusDone;
+            bool closed = false;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            long firstMs = -1;
             Action report = delegate
             {
                 WaitSettled(System.Diagnostics.Stopwatch.StartNew(), delegate
@@ -2306,22 +2302,142 @@ namespace B.Explorer.App
                     next();
                 });
             };
-            if (found > 0) { report(); return; }
-            // o menu do Windows não veio: o próprio (ContextMenuStrip) não prende a mensagem; foto dele e fecha
-            After(800, delegate
+            // o menu do Windows roda em outra thread: esta segue livre; o relógio confere a janela dele, tira a foto e o
+            // fecha sem escolher nada; depois espera o pedido terminar
+            var poll = new Timer { Interval = 100 };
+            poll.Tick += delegate
             {
-                foreach (Control c in OwnDropDowns())
+                ticks++;
+                if (!closed)
                 {
-                    var dd = (ToolStripDropDown)c;
-                    var names = new List<string>();
-                    foreach (ToolStripItem it in dd.Items)
-                        if (!(it is ToolStripSeparator)) names.Add(it.Text + (it.Enabled ? "" : " (desligado)"));
-                    seen = "menu próprio: " + string.Join(", ", names) + "; " + CaptureNative(dd.Handle, png);
-                    dd.Close();
-                    break;
+                    IntPtr w = MenuWindow();
+                    if (w != IntPtr.Zero) { found++; if (firstMs < 0) firstMs = clock.ElapsedMilliseconds; }
+                    bool over = Pane.MenusDone != before;
+                    if (found < 16 && !over && ticks < 150) return;   // aberto há pouco: espera a animação, os ícones e o texto
+                    closed = true;
+                    if (w != IntPtr.Zero)
+                    {
+                        RECT rr;
+                        GetWindowRect(w, out rr);
+                        seen = "aberto em " + firstMs + " ms (" + (rr.Right - rr.Left) + "x" + (rr.Bottom - rr.Top) + "); " + CaptureNative(w, png);
+                        B.Explorer.Shell.ShellMenu.CloseOpen();   // fecha sem escolher
+                    }
+                    return;
                 }
-                report();
-            });
+                if (Pane.MenusDone == before && ticks < 300) return;
+                poll.Dispose();
+                if (found > 0) { report(); return; }
+                // o menu do Windows não veio: o próprio (ContextMenuStrip); foto dele e fecha
+                After(800, delegate
+                {
+                    foreach (Control c in OwnDropDowns())
+                    {
+                        var dd = (ToolStripDropDown)c;
+                        var names = new List<string>();
+                        foreach (ToolStripItem it in dd.Items)
+                            if (!(it is ToolStripSeparator)) names.Add(it.Text + (it.Enabled ? "" : " (desligado)"));
+                        seen = "menu próprio: " + string.Join(", ", names) + "; " + CaptureNative(dd.Handle, png);
+                        dd.Close();
+                        break;
+                    }
+                    report();
+                });
+            };
+            Commands.LastMessage = null;
+            SendMessageW(list.Handle, 0x7B /*WM_CONTEXTMENU*/, (UIntPtr)(ulong)list.Handle.ToInt64(), lp);
+            // a mensagem volta logo: a janela não espera o menu
+            Out("menu: pedido voltou em " + clock.ElapsedMilliseconds + " ms");
+            poll.Start();
+        }
+
+        // tamanhos: Ctrl+Shift+S na lista esquerda; espera a medição acabar e conta o que a coluna Tamanho mostra.
+        static void MeasureDirs(Action next)
+        {
+            Pane pane = _form.LeftPane;
+            pane.List.Focus();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            SendKeys.SendWait("^+s");
+            var poll = new Timer { Interval = 50 };
+            bool started = false;
+            poll.Tick += delegate
+            {
+                if (pane.MeasuringSizes) started = true;
+                if ((!started || pane.MeasuringSizes) && clock.ElapsedMilliseconds < 120000) return;
+                poll.Dispose();
+                int dirs = 0, measured = 0;
+                Item biggest = null;
+                foreach (Item it in pane.List.Model.AllItems())
+                {
+                    if (it == null || !it.IsDir) continue;
+                    dirs++;
+                    if (!FolderSize.Measured(it)) continue;
+                    measured++;
+                    if (biggest == null || it.Size > biggest.Size) biggest = it;
+                }
+                string first = pane.List.Model.Count > 0 ? pane.List.Model[0].Name : "";
+                Out("tamanhos: " + measured + " de " + dirs + " pastas em " + clock.ElapsedMilliseconds + " ms" +
+                    (biggest == null ? "" : "; maior: " + biggest.Name + " " + Format.Size(biggest.Size)) +
+                    "; primeira da lista: " + first + "; aviso: " + _form.StatusText);
+                next();
+            };
+            poll.Start();
+        }
+
+        // mapa:<png>: abre o mapa de espaço do painel esquerdo, espera a medição e tira a foto.
+        static void MapShot(string png, Action next)
+        {
+            png = Path.GetFullPath(png);
+            Pane pane = _form.LeftPane;
+            pane.List.Focus();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            SpaceMap.OpenFor(_form);
+            var poll = new Timer { Interval = 100 };
+            poll.Tick += delegate
+            {
+                if (pane.MeasuringSizes && clock.ElapsedMilliseconds < 120000) return;
+                if (clock.ElapsedMilliseconds < 500) return;
+                poll.Dispose();
+                Form w = SpaceMap.Window;
+                if (w == null) { ExitCode = 1; Out("mapa: a janela não abriu"); next(); return; }
+                string shot = CaptureNative(w.Handle, png);
+                int rows = SpaceMap.RowCount;
+                w.Close();
+                Out("mapa: " + rows + " linhas em " + clock.ElapsedMilliseconds + " ms; " + shot);
+                next();
+            };
+            poll.Start();
+        }
+
+        // espiar:<png>: Espaço na lista esquerda (abre a espiada), espera ela mostrar o item, tira a foto e fecha.
+        static void Peek(string png, Action next)
+        {
+            png = Path.GetFullPath(png);
+            FileList list = _form.LeftPane.List;
+            list.Focus();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            SendKeys.SendWait(" ");
+            var poll = new Timer { Interval = 100 };
+            long readyMs = -1;
+            poll.Tick += delegate
+            {
+                string state = QuickLook.Showing;
+                if (state != null && state != "lendo" && readyMs < 0) readyMs = clock.ElapsedMilliseconds;
+                if (readyMs < 0 && clock.ElapsedMilliseconds < 8000) return;
+                if (clock.ElapsedMilliseconds < readyMs + 400) return;   // a pintura
+                poll.Dispose();
+                Form w = QuickLook.Window;
+                if (w == null) { ExitCode = 1; Out("espiar: a janela não abriu"); next(); return; }
+                string shot = CaptureNative(w.Handle, png);
+                bool focusKept = list.Focused;
+                SendKeys.SendWait(" ");
+                After(300, delegate
+                {
+                    Out("espiar: " + state + " em " + readyMs + " ms; foco na lista: " + (focusKept ? "sim" : "não") +
+                        "; " + shot + "; fechou: " + (QuickLook.Window == null ? "sim" : "não"));
+                    next();
+                });
+            };
+            poll.Start();
         }
 
         // O lParam de WM_CONTEXTMENU: o ponto da primeira linha selecionada da lista esquerda (ou da área vazia), em
@@ -2349,9 +2465,24 @@ namespace B.Explorer.App
             string name = sel.Count > 0 ? (sel[0].Name ?? Path.GetFileName(sel[0].Path)) : null;
             Job before = Commands.LastJob;
             Commands.LastMessage = null;
+            int menusBefore = Pane.MenusDone;
             B.Explorer.Shell.ShellMenu.ChooseVerb = verb;
             try { SendMessageW(list.Handle, 0x7B /*WM_CONTEXTMENU*/, (UIntPtr)(ulong)list.Handle.ToInt64(), MenuPoint(false)); }
             finally { B.Explorer.Shell.ShellMenu.ChooseVerb = null; }
+            // o menu roda em outra thread: o resto espera o pedido terminar (ou 15 s)
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            var wait = new Timer { Interval = 100 };
+            wait.Tick += delegate
+            {
+                if (Pane.MenusDone == menusBefore && waited.ElapsedMilliseconds < 15000) return;
+                wait.Dispose();
+                ChooseFromMenuDone(verb, name, before, next);
+            };
+            wait.Start();
+        }
+
+        static void ChooseFromMenuDone(string verb, string name, Job before, Action next)
+        {
             string after = "pasta=" + _form.LeftPane.CurrentPath + "; caixa do nome " + (_form.LeftPane.Renaming ? "aberta" : "fechada") +
                 "; trabalho " + (Commands.LastJob == before ? "nenhum" : Commands.LastJob.Spec.Kind.ToString());
             if (verb != "properties" || name == null)

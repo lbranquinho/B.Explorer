@@ -874,6 +874,15 @@ namespace B.Explorer.UI
             Sort(key, ascending);
         }
 
+        // Pastas medidas na ordem por tamanho: reordena mantendo seleção, foco e rolagem. Com a ordem presa (listagem
+        // em andamento) ou uma ordenação a caminho, só redesenha: a ordenação que vem depois já lê os tamanhos novos.
+        internal void SizesChanged()
+        {
+            if (_holdSort || _sorting != null || _rootInfo != null) { Invalidate(); return; }
+            _model.SizesChanged();
+            Reload();
+        }
+
         public void ClearSelection()
         {
             DropMarking();
@@ -1088,7 +1097,7 @@ namespace B.Explorer.UI
                         break;
                     case ColSize:
                         if (root != null) DrawUsage(g, root, cell, second);
-                        else if (!it.IsDir)
+                        else if (!it.IsDir || FolderSize.Measured(it))
                             Theme.Text(g, Format.Size(it.Size), Theme.F(9f), second,
                                 new Rectangle(cell.X + pad, cell.Y, cell.Width - 2 * pad, cell.Height), flags | TextFormatFlags.Right);
                         break;

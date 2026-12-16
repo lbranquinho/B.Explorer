@@ -149,12 +149,14 @@ namespace B.Explorer.Tests
                 { @"Core\CopyQueue.cs", 3 },   // a da fila (uma vez, na primeira cópia) e as que a thread da fila cria
                 { @"Core\Job.cs", 1 },         // thread da passada
                 { @"Core\Scanner.cs", 1 },     // thread da passada
+                { @"Core\Search.cs", 1 },      // as threads extras da busca no disco, criadas pela thread da busca (nunca pela interface)
                 { @"Core\Transfer.cs", 1 },    // thread da passada
                 { @"Core\RecycleBin.cs", 1 },  // thread da passada
                 { @"Core\StaQueue.cs", 1 },    // iniciada pelo Starter.Serial
                 { @"Core\StaPool.cs", 1 },     // as threads STA das miniaturas e dos ícones grandes: iniciadas pelo Starter.Serial
                 { @"Core\DeviceBackend.cs", 1 },   // a thread dos aparelhos (WPD): uma, na primeira consulta, nunca pedida pela interface
                 { @"Core\SingleInstance.cs", 1 },   // o canal entre processos: uma vez, quando a janela aparece
+                { @"Shell\ShellMenu.cs", 1 }, // uma por menu do botão direito: iniciada pelo Starter.Serial
                 { @"Shell\Icons.cs", 1 },      // uma vez, na primeira pintura
                 { @"UI\Commands.cs", 1 },      // OnSta: iniciada pelo Starter.Serial
             };

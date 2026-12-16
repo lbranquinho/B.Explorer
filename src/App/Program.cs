@@ -54,6 +54,16 @@ namespace B.Explorer.App
                 one = null;
             }
 #endif
+            // Compilação em vários núcleos: a primeira abertura grava quais métodos foram compilados; as seguintes os compilam
+            // em segundo plano, nos outros núcleos, antes de a interface precisar deles. Falhou, abre como sempre.
+            try
+            {
+                string jit = System.IO.Path.Combine(Settings.Dir, "jit");
+                System.IO.Directory.CreateDirectory(jit);
+                System.Runtime.ProfileOptimization.SetProfileRoot(jit);
+                System.Runtime.ProfileOptimization.StartProfile("abertura.perfil");
+            }
+            catch (Exception) { }
             // Sobras de uma cópia interrompida por queda: o que um processo que não existe mais deixou anotado sai agora,
             // fora da thread da interface. Enable não toca o disco.
             TempRegistry.Enable(System.IO.Path.Combine(Settings.Dir, "temps"));

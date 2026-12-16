@@ -78,6 +78,22 @@ namespace B.Explorer.Core
         }
 
         internal bool ReadsAhead { get { return _ahead; } }
+
+        // Para a clonagem de blocos: o handle aberto e o caminho dele. O tamanho de agora; -1 se não deu para ler.
+        internal SafeFileHandle Handle { get { return _h; } }
+        internal string PathName { get { return _path; } }
+        internal long CurrentSize
+        {
+            get
+            {
+                long size;
+                lock (_cancelLock)
+                {
+                    if (_disposed || _h.IsClosed || !Native.GetFileSizeEx(_h, out size)) return -1;
+                }
+                return size;
+            }
+        }
         // Buffers do modo à frente existentes agora, somados de todos os leitores (para os testes).
         internal static int AheadBuffersLive { get { return Volatile.Read(ref _aheadBuffersLive); } }
 
@@ -483,6 +499,24 @@ namespace B.Explorer.Core
                 _failed = true;
                 throw;
             }
+        }
+
+        // Clona a origem inteira no temporário ainda vazio (ver BlockClone). true: o temporário tem o conteúdo da origem e
+        // não aceita mais Write; false: nada mudou e a cópia segue gravando normalmente.
+        internal bool CloneFrom(FsReader source, long size, PauseGate gate, CancellationToken ct, Action<long> done)
+        {
+            if (_closed || _failed || _length != 0 || _padded || _h.IsClosed) return false;
+            bool ok;
+            try { ok = BlockClone.Try(source.Handle, source.PathName, _h, _temp, size, gate, ct, done); }
+            catch
+            {
+                _failed = true;
+                throw;
+            }
+            if (!ok) return false;
+            _length = size;
+            _closed = true;   // o conteúdo está pronto: um Write agora seria erro de quem chamou
+            return true;
         }
 
         public void Close(bool flush)

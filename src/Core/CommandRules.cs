@@ -288,6 +288,7 @@ namespace B.Explorer.Core
         public const string MenuOpen = "open", MenuCut = "cut", MenuCopy = "copy", MenuPaste = "paste",
             MenuRename = "rename", MenuDelete = "delete", MenuNewFolder = "newfolder";
         public const string TextMenuFailed = "O Windows não conseguiu executar o comando do menu.";
+        public const string TextMenuStale = "A pasta ou a seleção mudou enquanto o menu estava aberto; o comando não foi executado.";
 
         // O comando do programa que toma o lugar do verbo canônico escolhido no menu do Windows, ou null (o Windows
         // executa). Excluir, recortar, copiar e colar passam pelo motor e pelo desfazer; abrir um item só navega no painel.

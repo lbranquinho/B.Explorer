@@ -4,6 +4,7 @@ namespace B.Explorer.Core
     public static class Tuning
     {
         public const int LargeFile = 16 * 1024 * 1024;
+        public const long CloneMinBytes = 1024 * 1024;     // arquivo deste tamanho ou maior tenta a clonagem de blocos (ReFS, Dev Drive) antes da cópia normal
         public const int Block = 1024 * 1024;
         public const int SectorAlign = 4096;   // E/S sem cache: tamanhos e posições múltiplos disto (Block é múltiplo)
         public const int PipelineBlocks = 8;
@@ -57,6 +58,8 @@ namespace B.Explorer.Core
         public const int HistoryMax = 50;             // entradas do histórico de voltar/avançar, por painel
         public const int StatusDelayMs = 50;          // a linha de estado espera a seleção parar de mudar antes de se refazer
         public const int WatchDelayMs = 300;          // espera mínima antes de recarregar a pasta que mudou no disco
+        public const int WatchPatchMs = 100;          // espera antes de corrigir só os nomes que mudaram (poucos)
+        public const int WatchPatchMax = 256;         // acima disto de nomes mudados, relê a pasta inteira
         public const int SuggestMax = 12;             // linhas visíveis de sugestões na caixa de endereço (o resto rola)
         public const int SuggestListMax = 300;        // sugestões entregues à lista, já filtradas pelo que se digitou
         public const int WatchBufferBytes = 64 * 1024;     // buffer do vigia da pasta aberta
@@ -148,6 +151,12 @@ namespace B.Explorer.Core
         // Busca
         public const int SearchMaxResults = 100000;        // a busca para ao juntar isto de resultados (e diz que parou no limite)
         public const int SearchProgressMs = 200;           // de quanto em quanto a linha da busca relê as pastas vistas e puladas
+        public const long ContentScanMaxBytes = 32L * 1024 * 1024;   // busca no conteúdo: arquivos de texto maiores ficam de fora (só pelo índice)
+        public const int ContentChunkBytes = 1024 * 1024;           // busca no conteúdo: pedaço lido de cada vez
+        public const int ContentIndexMax = 20000;                   // busca no conteúdo: achados pedidos ao índice do Windows
+        public const int ZipFoldersKept = 16;              // ZIPs navegados como pasta guardados abertos (o índice lido)
+        public const int SpaceMapRows = 40;                // mapa de espaço: linhas mostradas; o resto vira "outros"
+        public const int SearchThreads = 6;                // busca no disco: pastas listadas ao mesmo tempo (8 threads: 4 vezes mais rápido em 2,9 milhões de itens)
         public const int SearchSkippedKept = 50;           // pastas puladas guardadas com o motivo, para o registro
         public const int SearchPruneMax = 20000;           // depois de uma operação, até isto de resultados são conferidos (os que sumiram saem da lista)
         // Abas (medidas em pixels a 100%; a faixa aplica a escala da tela)
@@ -181,5 +190,6 @@ namespace B.Explorer.Core
         public const int TypeIconMax = 512;                // ícones grandes de tipo guardados (por ícone do sistema e tamanho)
         public const int ThumbTimeoutMs = 8000;            // prazo de uma miniatura; passado, o item fica com o ícone do tipo
         public const int ThumbWatchMs = 250;               // de quanto em quanto a lista confere os prazos das extrações em andamento
+        public const int MenuWaitMs = 4000;                // prazo para o Windows montar o menu do botão direito; passado, aparece o menu próprio
     }
 }

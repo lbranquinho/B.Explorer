@@ -36,6 +36,26 @@ namespace B.Explorer.Tests
                 foreach (Item it in hits) found.Add(it.Path.Substring(root.Length + 1));
             }, null, CancellationToken.None);
             found.Sort(StringComparer.Ordinal);
+            // a mesma busca com várias threads acha o mesmo e conta o mesmo
+            var par = new List<string>();
+            var pp = new SearchProgress();
+            FolderSearch.Run(loc, root, SrPattern(text), hidden, pp, delegate(IList<Item> hits)
+            {
+                T.True(hits.Count > 0, "nunca um grupo vazio (paralela)");
+                foreach (Item it in hits) par.Add(it.Path.Substring(root.Length + 1));
+            }, null, CancellationToken.None, 4);
+            par.Sort(StringComparer.Ordinal);
+            if (!progress.Truncated)
+            {
+                T.Eq(SrJoin(found), SrJoin(par), "paralela: os mesmos achados");
+                T.Eq(progress.FoldersSeen, pp.FoldersSeen, "paralela: as mesmas pastas vistas");
+                T.Eq(progress.FoldersSkipped, pp.FoldersSkipped, "paralela: as mesmas puladas");
+            }
+            else
+            {
+                T.True(pp.Truncated, "paralela: também parou no limite");
+                T.Eq(progress.Matches, pp.Matches, "paralela: o mesmo número no limite");
+            }
             return found;
         }
 

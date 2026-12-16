@@ -129,6 +129,24 @@ namespace B.Explorer.Core
             Rebuild();
         }
 
+        // Correção pelo vigia: tira os itens com estes nomes (sem diferenciar maiúsculas) e põe os de fresh no lugar, já
+        // na ordem. Os demais itens ficam os mesmos objetos.
+        public void Patch(ICollection<string> names, Prepared fresh)
+        {
+            if (names != null && names.Count > 0)
+            {
+                var gone = names as HashSet<string>;
+                if (gone == null || !gone.Comparer.Equals(StringComparer.OrdinalIgnoreCase))
+                    gone = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+                var kept = new List<Entry>(_master.Length);
+                foreach (Entry e in _master)
+                    if (!gone.Contains(e.Item.Name ?? "")) kept.Add(e);
+                if (kept.Count != _master.Length) _master = kept.ToArray();
+            }
+            MergeMaster(fresh);
+            Rebuild();
+        }
+
         // Os de antes: mudam os itens, a visão só no Apply.
         public void SetItems(IList<Item> items)
         {
@@ -153,6 +171,17 @@ namespace B.Explorer.Core
                 _master = arr;
                 Stamp();
             }
+            Rebuild();
+        }
+
+        // Os tamanhos de itens já na lista mudaram (pastas medidas): na ordem por tamanho, reordena na hora.
+        public void SizesChanged()
+        {
+            if (KeepOrder || Key != SortKey.Size) { Rebuild(); return; }
+            Entry[] arr = (Entry[])_master.Clone();
+            Array.Sort(arr, Comparer(Key, Ascending));
+            _master = arr;   // uma ordenação em andamento (SortJob) fica velha: Install a recusa pela referência
+            Stamp();
             Rebuild();
         }
 
