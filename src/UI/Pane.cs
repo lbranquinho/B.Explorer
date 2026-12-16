@@ -880,7 +880,7 @@ namespace B.Explorer.UI
 
         static void OwnItem(ContextMenuStrip menu, string text, bool enabled, Action click)
         {
-            var it = new ToolStripMenuItem(text) { Enabled = enabled, Height = Theme.S(30) };
+            var it = new ToolStripMenuItem(text) { Enabled = enabled, Height = Theme.S(Tuning.MenuItemHeight) };
             it.Click += delegate { click(); };
             menu.Items.Add(it);
         }
@@ -2034,8 +2034,8 @@ namespace B.Explorer.UI
                 Theme.Hq(g);
                 Rectangle f = Field;
                 var r = new RectangleF(f.X + 0.5f, f.Y + 0.5f, f.Width - 1, f.Height - 1);
-                Theme.FillRound(g, p.Input, r, Theme.Sf(6));
-                Theme.DrawRound(g, p.Blue, r, Theme.Sf(6), Theme.Sf(1.5f));
+                Theme.FillRound(g, p.Input, r, Theme.Sf(7));
+                Theme.DrawRound(g, Theme.Alpha(p.Blue, 150), RectangleF.Inflate(r, -1, -1), Theme.Sf(6), Theme.Sf(2.5f));
                 Theme.Glyph(g, G.Search, 10f, p.Text2, new Rectangle(f.X + Theme.S(6), f.Y, Theme.S(20), f.Height));
             }
         }
@@ -2100,8 +2100,8 @@ namespace B.Explorer.UI
                 Theme.Hq(g);
                 Rectangle f = Field;
                 var r = new RectangleF(f.X + 0.5f, f.Y + 0.5f, f.Width - 1, f.Height - 1);
-                Theme.FillRound(g, p.Input, r, Theme.Sf(6));
-                Theme.DrawRound(g, p.Blue, r, Theme.Sf(6), Theme.Sf(1.5f));
+                Theme.FillRound(g, p.Input, r, Theme.Sf(7));
+                Theme.DrawRound(g, Theme.Alpha(p.Blue, 150), RectangleF.Inflate(r, -1, -1), Theme.Sf(6), Theme.Sf(2.5f));
                 Theme.Glyph(g, G.Search, 10f, p.Text2, new Rectangle(f.X + Theme.S(6), f.Y, Theme.S(20), f.Height));
                 Theme.Glyph(g, G.Close, 8f, p.Text2, CloseRect);
                 Theme.Text(g, _info, Theme.F(9f), p.Text2,
@@ -2204,9 +2204,10 @@ namespace B.Explorer.UI
                 Graphics g = e.Graphics;
                 g.Clear(BackColor);
                 using (var pen = new Pen(Theme.P.Border)) g.DrawLine(pen, 0, 0, Width, 0);
+                // como a barra de estado do Finder: centrada, pequena e em cinza
                 Theme.Text(g, _message, Theme.F(9f), Theme.P.Text2,
                     new Rectangle(Theme.S(10), 1, Width - Theme.S(20), Height - 1),
-                    TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+                    TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
             }
         }
 

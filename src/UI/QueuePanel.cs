@@ -170,7 +170,7 @@ namespace B.Explorer.UI
                 key.Append(row.Key).Append('\n');
             }
             key.Append(anyClearable);
-            bool shine = live && Theme.Animations;
+            bool shine = live && Theme.Animations && !Tuning.QueueBarFlat;
             _shine = shine;
             _anim.Enabled = shine && Visible;   // com a faixa oculta o relógio não dispara
             key.Append(shine);   // sem o reflexo, a barra é redesenhada parada
@@ -464,7 +464,8 @@ namespace B.Explorer.UI
             // barra, com a percentagem numa coluna de largura fixa (os algarismos da fonte têm todos a mesma largura)
             bool ended = row.Progress < 0;
             int barH = Theme.S(Tuning.QueueBarHeight), glow = Theme.S(Tuning.QueueBarGlow);
-            int barY = top + Theme.S(27) + glow;
+            int gap = Math.Max(glow, Theme.S(4));   // sem brilho, o respiro entre a barra e o texto continua
+            int barY = top + Theme.S(27) + gap;
             int pctW = ended ? 0 : TextRenderer.MeasureText("100%", statFont).Width + Theme.S(12);
             int barW = colRight - pctW - pad;
             if (barW > Theme.S(40))
@@ -481,7 +482,7 @@ namespace B.Explorer.UI
             }
 
             // 3ª linha
-            int y3 = barY + barH + glow + Theme.S(1), h3 = Theme.S(24);
+            int y3 = barY + barH + gap + Theme.S(1), h3 = Theme.S(24);
             int x = pad, dataRight = colRight;
             string data = row.Size == null ? row.Count : row.Count == null ? row.Size : row.Size + "   ·   " + row.Count;
             int avail = colRight - pad;
@@ -551,6 +552,11 @@ namespace B.Explorer.UI
             float w = (float)(r.Width * Math.Max(0, Math.Min(1, b.Fraction)));
             if (w <= 0) return;
             var fill = new RectangleF(r.X, r.Y, Math.Max(w, r.Height), r.Height);
+            if (Tuning.QueueBarFlat)
+            {
+                Theme.FillRound(g, b.Tone, fill, rad);
+                return;
+            }
             if (b.Running)
             {
                 // camadas cada vez menores, uma sobre a outra: o brilho fica mais forte junto da barra

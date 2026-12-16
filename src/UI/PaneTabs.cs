@@ -623,7 +623,7 @@ namespace B.Explorer.UI
         static Rectangle CloseRect(Rectangle tab)
         {
             int s = Theme.S(18);
-            return new Rectangle(tab.Right - s - Theme.S(5), tab.Y + (tab.Height - s) / 2, s, s);
+            return new Rectangle(tab.X + Theme.S(5), tab.Y + (tab.Height - s) / 2, s, s);   // à esquerda, como nas abas do macOS
         }
 
         // A aba i, em coordenadas da faixa (o condutor de teste clica e arrasta por aqui).
@@ -844,25 +844,25 @@ namespace B.Explorer.UI
                 else
                 {
                     if (hot)
-                        using (var b = new SolidBrush(Theme.Mix(BackColor, p.CardHi, 0.7f))) g.FillRectangle(b, r.X, r.Y, r.Width, r.Height);
+                        using (var b = new SolidBrush(Theme.Mix(BackColor, p.Text, p.Dark ? 0.06f : 0.05f))) g.FillRectangle(b, r.X, r.Y, r.Width, r.Height);
                     // um risco curto separa duas abas de trás
                     if (i + 1 != active && i + 1 < n)
                         using (var pen = new Pen(p.Border)) g.DrawLine(pen, r.Right - 1, r.Y + Theme.S(7), r.Right - 1, r.Bottom - Theme.S(7));
                 }
                 bool showClose = n > 1 && (sel || hot);
                 Rectangle c = CloseRect(r);
-                int padL = Theme.S(10);
-                int textRight = showClose ? c.Left - Theme.S(2) : r.Right - Theme.S(8);
-                var tr = new Rectangle(r.X + padL, r.Y, Math.Max(0, textRight - r.X - padL), r.Height);
-                Theme.Text(g, _host.TitleOf(i), sel ? Theme.Semi(9.5f) : Theme.F(9.5f), sel ? p.Text : p.Text2, tr,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+                // o título centrado na aba, como no macOS; a margem é a mesma dos dois lados para o X da esquerda não o empurrar
+                int padX = Theme.S(28);
+                var tr = new Rectangle(r.X + padX, r.Y, Math.Max(0, r.Width - 2 * padX), r.Height);
+                Theme.Text(g, _host.TitleOf(i), Theme.F(9.5f), sel ? p.Text : p.Text2, tr,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
                 if (showClose)
                 {
                     bool over = hot && _hoverClose;
                     if (over)
                     {
                         Theme.Hq(g);
-                        Theme.FillRound(g, sel ? p.CardHi : Theme.Mix(BackColor, p.Text3, 0.35f), new RectangleF(c.X, c.Y, c.Width, c.Height), Theme.Sf(4));
+                        Theme.FillRound(g, Theme.Mix(sel ? p.Address : BackColor, p.Text, 0.12f), new RectangleF(c.X, c.Y, c.Width, c.Height), Theme.Sf(4));
                     }
                     Theme.Glyph(g, G.Close, 6.5f, over ? p.Text : p.Text2, c);
                 }
@@ -898,7 +898,7 @@ namespace B.Explorer.UI
             {
                 Theme.Hq(g);
                 var f = new RectangleF(r.X + Theme.S(3), r.Y + Theme.S(4), r.Width - Theme.S(6), r.Height - Theme.S(8));
-                Theme.FillRound(g, Theme.Mix(BackColor, p.CardHi, 0.7f), f, Theme.Sf(4));
+                Theme.FillRound(g, Theme.Mix(BackColor, p.Text, 0.10f), f, Theme.Sf(5));
             }
             Theme.Glyph(g, glyph, 8f, enabled ? p.Text2 : p.Text3, r);
         }

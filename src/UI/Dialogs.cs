@@ -979,7 +979,8 @@ namespace B.Explorer.UI
             Palette p = Theme.P;
             var r = new RectangleF(_field.X + 0.5f, _field.Y + 0.5f, _field.Width - 1, _field.Height - 1);
             Theme.FillRound(e.Graphics, p.Input, r, Theme.Sf(6));
-            Theme.DrawRound(e.Graphics, _dest.Focused ? p.Blue : p.Border, r, Theme.Sf(6), Theme.Sf(1));
+            if (_dest.Focused) Theme.DrawRound(e.Graphics, Theme.Alpha(p.Blue, 150), RectangleF.Inflate(r, -1, -1), Theme.Sf(5), Theme.Sf(2.5f));   // anel de foco do macOS
+            else Theme.DrawRound(e.Graphics, p.Outline, r, Theme.Sf(6), Theme.Sf(1));
         }
 
         protected override void OnShown(EventArgs e)

@@ -1045,7 +1045,7 @@ namespace B.Explorer.UI
             var r = new Rectangle(e.Bounds.X + pad, e.Bounds.Y, e.Bounds.Width - 2 * pad - arrow, e.Bounds.Height);
             TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
             if (right) flags |= TextFormatFlags.Right;
-            Font f = Theme.Semi(9f);
+            Font f = sorted ? Theme.Semi(9f) : Theme.F(9f);   // como no Finder: só a coluna da ordem em seminegrito
             Theme.Text(g, e.Header.Text, f, sorted ? p.Text : p.Text2, r, flags);
             if (sorted && r.Width > 0)
             {
@@ -1064,11 +1064,11 @@ namespace B.Explorer.UI
             bool sel = RowSelected(index);
             bool drop = index >= 0 && index == _dropRow;   // destino de um arrastar: tinta azul e contorno
             Color card = CardNow;
-            Color rowBg = index % 2 == 1 ? Theme.Mix(card, p.Text, 0.03f) : card;   // listras discretas ajudam a seguir a linha
+            Color rowBg = index % 2 == 1 ? Theme.Mix(card, p.Text, p.Dark ? Tuning.StripeDark : Tuning.StripeLight) : card;   // listras discretas, como no Finder
             using (var b = new SolidBrush(drop ? Mix(p.Blue, card, 0.22) : rowBg)) g.FillRectangle(b, cell);
             bool strong = sel && !drop && _activeLook;   // seleção do painel ativo: azul cheio, texto branco
-            bool dim = sel && !drop && !_activeLook && p.SelDimSolid;   // seleção do outro painel num tom escuro: texto claro
-            if (sel && !drop) DrawSelection(g, cell, e.ColumnIndex, index, strong ? p.Blue : p.SelDim);
+            bool dim = sel && !drop && !_activeLook && p.SelDimSolid;   // seleção do outro painel num tom escuro: texto claro (nenhum tema atual)
+            if (sel && !drop) DrawSelection(g, cell, e.ColumnIndex, index, strong ? p.Sel : p.SelDim);
             if (drop)
                 using (var pen = new Pen(p.Blue))
                 {
@@ -1085,7 +1085,7 @@ namespace B.Explorer.UI
             {
                 bool hidden = (it.Flags & ItemFlags.Hidden) != 0;
                 Color main = hidden ? p.Text3 : p.Text, second = hidden ? p.Text3 : p.Text2;
-                if (strong) { main = Color.White; second = Theme.Mix(Color.White, p.Blue, 0.22f); }
+                if (strong) { main = Color.White; second = Theme.Mix(Color.White, p.Sel, 0.18f); }
                 else if (dim) { main = Color.White; second = Theme.Mix(Color.White, p.SelDim, 0.15f); }
                 RootEntry root = _rootInfo != null ? _rootInfo(it) : null;
                 int pad = Theme.S(10);
@@ -1098,15 +1098,15 @@ namespace B.Explorer.UI
                     case ColSize:
                         if (root != null) DrawUsage(g, root, cell, second);
                         else if (!it.IsDir || FolderSize.Measured(it))
-                            Theme.Text(g, Format.Size(it.Size), Theme.F(9f), second,
+                            Theme.Text(g, Format.Size(it.Size), Theme.F(Tuning.ListFontSize), second,
                                 new Rectangle(cell.X + pad, cell.Y, cell.Width - 2 * pad, cell.Height), flags | TextFormatFlags.Right);
                         break;
                     case ColDate:
-                        Theme.Text(g, DateText(it.ModifiedUtc), Theme.F(9f), second,
+                        Theme.Text(g, DateText(it.ModifiedUtc), Theme.F(Tuning.ListFontSize), second,
                             new Rectangle(cell.X + pad, cell.Y, cell.Width - 2 * pad, cell.Height), flags);
                         break;
                     case ColType:
-                        Theme.Text(g, root != null ? KindText(root.Kind) : _searchBase != null ? FolderText(it) : TypeText(it), Theme.F(9f), second,
+                        Theme.Text(g, root != null ? KindText(root.Kind) : _searchBase != null ? FolderText(it) : TypeText(it), Theme.F(Tuning.ListFontSize), second,
                             new Rectangle(cell.X + pad, cell.Y, cell.Width - 2 * pad, cell.Height), flags);
                         break;
                 }

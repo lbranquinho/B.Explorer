@@ -241,7 +241,7 @@ namespace B.Explorer.UI
 
         static ToolStripMenuItem MenuItem(ContextMenuStrip menu, string text, bool enabled, Action click)
         {
-            var it = new ToolStripMenuItem(text) { Enabled = enabled, Height = Theme.S(30) };
+            var it = new ToolStripMenuItem(text) { Enabled = enabled, Height = Theme.S(Tuning.MenuItemHeight) };
             if (click != null) it.Click += delegate { click(); };
             menu.Items.Add(it);
             return it;

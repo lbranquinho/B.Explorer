@@ -230,6 +230,9 @@ namespace B.Explorer.UI
 
         // ------------------------------------------------------------ desenho
 
+        // o fundo do campo parado: um cinza um pouco mais fechado que a barra
+        static Color FieldFill { get { return Theme.Mix(Theme.P.Address, Theme.P.Text, Theme.P.Dark ? 0.08f : 0.06f); } }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -239,15 +242,21 @@ namespace B.Explorer.UI
             if (_field.Width <= 0) return;
             Theme.Hq(g);
             var fr = new RectangleF(_field.X + 0.5f, _field.Y + 0.5f, _field.Width - 1, _field.Height - 1);
-            Theme.FillRound(g, p.Input, fr, Theme.Sf(6));
-            Theme.DrawRound(g, _editing ? p.Blue : p.Border, fr, Theme.Sf(6), _editing ? Theme.Sf(1.5f) : 1f);
-            if (_editing) return;
+            // Como o campo do Safari: parado, um campo preenchido sem borda; digitando, branco com o anel de foco azul.
+            Color fill = FieldFill;
+            if (_editing)
+            {
+                Theme.FillRound(g, p.Input, fr, Theme.Sf(7));
+                Theme.DrawRound(g, Theme.Alpha(p.Blue, 150), RectangleF.Inflate(fr, -1, -1), Theme.Sf(6), Theme.Sf(2.5f));
+                return;
+            }
+            Theme.FillRound(g, fill, fr, Theme.Sf(7));
 
             TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
             for (int i = 0; i < _segs.Count; i++)
             {
                 Seg s = _segs[i];
-                if (i == _hover && s.Path != null) Theme.FillRound(g, p.CardHi, s.R, Theme.Sf(4));
+                if (i == _hover && s.Path != null) Theme.FillRound(g, Theme.Mix(fill, p.Text, 0.08f), s.R, Theme.Sf(5));
                 Theme.Text(g, s.Text, s.Last ? Theme.Semi(9.5f) : Theme.F(9.5f), s.Last ? p.Text : p.Text2, s.R, flags);
                 if (i < _segs.Count - 1)
                     Theme.Text(g, "›", Theme.F(10f), p.Text3,

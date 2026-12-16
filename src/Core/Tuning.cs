@@ -76,8 +76,9 @@ namespace B.Explorer.Core
         public const int QueueMaxHeightPercent = 40;  // da altura útil da janela; acima disto a fila rola
         // Linha da fila com barra (medidas em pixels a 100%; o painel aplica a escala da tela)
         public const int QueueBarRowHeight = 78;      // altura da linha: nome, barra e números
-        public const int QueueBarHeight = 10;         // espessura da barra
-        public const int QueueBarGlow = 5;            // até onde o brilho passa da parte preenchida
+        public const int QueueBarHeight = 6;          // espessura da barra (fina e lisa, como a do macOS)
+        public const int QueueBarGlow = 0;            // até onde o brilho passa da parte preenchida (0: sem brilho)
+        public const bool QueueBarFlat = true;        // barra de uma cor só, sem degradê, filete de luz nem reflexo correndo
         public const int QueueBarShineWidth = 120;    // largura do reflexo que corre pela barra
         public const int QueueAnimMs = 33;            // intervalo do relógio do reflexo (uns 30 quadros por segundo)
         public const int QueueShineMs = 1800;         // um ciclo do reflexo: a passada e a pausa até a próxima
@@ -180,6 +181,17 @@ namespace B.Explorer.Core
         public const int TileLabelHeight = 36;             // altura do nome sob a miniatura (duas linhas)
         public const int TilePad = 6;                      // folga entre a borda do quadro e a miniatura
         public const int TileGap = 4;                      // espaço entre dois quadros vizinhos
+        public const int TileHaloPx = 4;                   // item selecionado: o quadro cinza passa isto da miniatura, como no Finder
+        public const int TileHaloRadius = 8;               // canto desse quadro
+
+        // Visual no estilo Apple (macOS)
+        public const float ListFontSize = 9.5f;            // nome, tamanho, data e tipo na lista: um tamanho só, o resto é cor
+        public const float StripeLight = 0.04f;            // listras da lista: quanto do texto entra no fundo (tema claro)
+        public const float StripeDark = 0.035f;            // o mesmo no tema escuro
+        public const int ButtonHeight = 30;                // botões dos diálogos
+        public const float ButtonRadius = 7f;              // canto dos botões
+        public const int FocusRingPx = 3;                  // anel de foco do teclado em volta de botões e caixas
+        public const int MenuItemHeight = 26;              // altura de um item de menu
         public const long ThumbCacheBytes = 48L << 20;     // miniaturas guardadas em memória, por aba; acima disto as menos usadas saem
         public const long ThumbParkedBytes = 2L << 20;     // o que a aba escondida guarda (a última tela, mais ou menos); o resto é solto
         public const int ThumbEntryBytes = 256;            // custo contado por miniatura além dos pixels (e o de um "sem miniatura")

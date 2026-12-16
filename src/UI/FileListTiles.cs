@@ -258,30 +258,51 @@ namespace B.Explorer.UI
             bool sel = RowSelected(index), drop = index == _dropRow;
             bool strong = sel && !drop && _activeLook;
             bool dim = sel && !drop && !_activeLook && p.SelDimSolid;   // como nas linhas: texto claro sobre a seleção escura
-            if (sel || drop)
+            // Como no Finder: a seleção é um quadro cinza atrás da imagem e uma pílula atrás do nome (azul no painel ativo,
+            // cinza no outro); o destino de um arrastar é o quadro inteiro tingido de azul.
+            if (drop)
             {
                 var state = g.Save();
                 Theme.Hq(g);
                 var rf = new RectangleF(r.X, r.Y, r.Width - 1, r.Height - 1);
-                Theme.FillRound(g, drop ? Mix(p.Blue, CardNow, 0.22) : strong ? p.Blue : p.SelDim, rf, Theme.Sf(6));
-                if (drop) Theme.DrawRound(g, p.Blue, rf, Theme.Sf(6), 1f);
+                Theme.FillRound(g, Mix(p.Blue, CardNow, 0.22), rf, Theme.Sf(8));
+                Theme.DrawRound(g, p.Blue, rf, Theme.Sf(8), 1f);
                 g.Restore(state);
             }
             bool hidden = (it.Flags & ItemFlags.Hidden) != 0;
             Color main = hidden ? p.Text3 : p.Text, second = hidden ? p.Text3 : p.Text2;
-            if (strong) { main = Color.White; second = Theme.Mix(Color.White, p.Blue, 0.22f); }
-            else if (dim) { main = Color.White; second = Theme.Mix(Color.White, p.SelDim, 0.15f); }
+            if (strong) main = Color.White;
+            else if (dim) main = Color.White;
 
             int pad = Theme.S(Tuning.TilePad), px = _thumbPx;
             var box = new Rectangle(r.X + (r.Width - px) / 2, r.Y + pad, px, px);
+            if (sel && !drop)
+            {
+                var state = g.Save();
+                Theme.Hq(g);
+                int halo = Theme.S(Tuning.TileHaloPx);
+                Theme.FillRound(g, Theme.Mix(CardNow, p.Text, p.Dark ? 0.16f : 0.09f),
+                    new RectangleF(box.X - halo, box.Y - halo, box.Width + 2 * halo, box.Height + 2 * halo), Theme.Sf(Tuning.TileHaloRadius));
+                g.Restore(state);
+            }
             DrawTileImage(g, it, box, hidden);
             if ((it.Flags & ItemFlags.CloudOnly) != 0)
                 Theme.Glyph(g, GlyphCloud, 9f, second, new Rectangle(box.X, box.Bottom - Theme.S(16), Theme.S(18), Theme.S(16)));
             DrawTileCompareMark(g, it, r, strong || dim);
 
-            var label = new Rectangle(r.X + Theme.S(3), box.Bottom + Theme.S(3), Math.Max(0, r.Width - Theme.S(6)), Math.Max(0, r.Bottom - box.Bottom - Theme.S(5)));
-            Theme.Text(g, it.Name ?? "", Theme.F(9f), main, label,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.TextBoxControl);
+            var label = new Rectangle(r.X + Theme.S(3), box.Bottom + Theme.S(5), Math.Max(0, r.Width - Theme.S(6)), Math.Max(0, r.Bottom - box.Bottom - Theme.S(6)));
+            TextFormatFlags nameFlags = TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis |
+                TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+            if (sel && !drop && label.Width > 0 && label.Height > 0)
+            {
+                Size ts = TextRenderer.MeasureText(g, it.Name ?? "", Theme.F(9f), label.Size, nameFlags);
+                int pw = Math.Min(label.Width, ts.Width + Theme.S(10)), ph = Math.Min(label.Height, ts.Height + Theme.S(2));
+                var state = g.Save();
+                Theme.Hq(g);
+                Theme.FillRound(g, strong ? p.Sel : p.SelDim, new RectangleF(label.X + (label.Width - pw) / 2f, label.Y - Theme.S(1), pw, ph), Theme.Sf(4));
+                g.Restore(state);
+            }
+            Theme.Text(g, it.Name ?? "", Theme.F(9f), main, label, nameFlags);
         }
 
         // A miniatura guardada; sem ela, o ícone grande do tipo; sem ele ainda, o ícone pequeno ampliado.

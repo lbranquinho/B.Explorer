@@ -20,6 +20,8 @@ if not exist bin mkdir bin
 set REFS=/r:System.dll /r:System.Core.dll /r:System.Data.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:"%FW%\System.Web.Extensions.dll" /r:Microsoft.CSharp.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll
 set OPTS=/nologo /platform:x64 /optimize+ /debug- /unsafe /nowarn:1591,0649,0169,0414 /utf8output /codepage:65001
 rem sem WinForms nem Drawing: o compilador garante que o Core nao depende da interface
+rem a fonte da interface (Inter, licenca SIL OFL em assets\fonts\Inter-OFL.txt) vai dentro do exe
+set FONTS=/resource:assets\fonts\Inter-Regular.ttf,Inter-Regular.ttf /resource:assets\fonts\Inter-SemiBold.ttf,Inter-SemiBold.ttf
 set CORE_REFS=/r:System.dll /r:System.Core.dll /r:System.Data.dll /r:"%FW%\System.Web.Extensions.dll" /r:Microsoft.CSharp.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll
 
 if /i "%1"=="test" goto :test
@@ -28,7 +30,7 @@ if /i "%1"=="bench" goto :bench
 set SETUP=0
 if /i "%1"=="setup" set SETUP=1
 
-"%CSC%" %OPTS% %REFS% /target:winexe /out:bin\B.Explorer.exe /win32manifest:app.manifest /win32icon:assets\b-explorer.ico /resource:assets\b-explorer.ico,b-explorer.ico /recurse:src\*.cs
+"%CSC%" %OPTS% %REFS% /target:winexe /out:bin\B.Explorer.exe /win32manifest:app.manifest /win32icon:assets\b-explorer.ico /resource:assets\b-explorer.ico,b-explorer.ico %FONTS% /recurse:src\*.cs
 if errorlevel 1 exit /b 1
 echo OK: bin\B.Explorer.exe
 if "%SETUP%"=="0" exit /b 0
@@ -38,7 +40,7 @@ echo OK: bin\B.Explorer.Setup.exe
 exit /b 0
 
 :dev
-"%CSC%" %OPTS% %REFS% /define:DEV /target:winexe /out:bin\B.Explorer.Dev.exe /win32manifest:app.manifest /win32icon:assets\b-explorer.ico /resource:assets\b-explorer.ico,b-explorer.ico /recurse:src\*.cs
+"%CSC%" %OPTS% %REFS% /define:DEV /target:winexe /out:bin\B.Explorer.Dev.exe /win32manifest:app.manifest /win32icon:assets\b-explorer.ico /resource:assets\b-explorer.ico,b-explorer.ico %FONTS% /recurse:src\*.cs
 if errorlevel 1 exit /b 1
 echo OK: bin\B.Explorer.Dev.exe
 exit /b 0

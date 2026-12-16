@@ -294,7 +294,8 @@ namespace B.Explorer.UI
             {
                 var r = new RectangleF(f.Key.X + 0.5f, f.Key.Y + 0.5f, f.Key.Width - 1, f.Key.Height - 1);
                 Theme.FillRound(e.Graphics, p.Input, r, Theme.Sf(6));
-                Theme.DrawRound(e.Graphics, f.Value.Focused ? p.Blue : p.Border, r, Theme.Sf(6), Theme.Sf(1));
+                if (f.Value.Focused) Theme.DrawRound(e.Graphics, Theme.Alpha(p.Blue, 150), RectangleF.Inflate(r, -1, -1), Theme.Sf(5), Theme.Sf(2.5f));   // anel de foco do macOS
+            else Theme.DrawRound(e.Graphics, p.Outline, r, Theme.Sf(6), Theme.Sf(1));
             }
         }
 

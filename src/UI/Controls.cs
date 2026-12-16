@@ -1,3 +1,4 @@
+using B.Explorer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -39,7 +40,7 @@ namespace B.Explorer.UI
             Kind = kind;
             Glyph = glyph;
             Cursor = Cursors.Hand;
-            Height = Theme.S(36);
+            Height = Theme.S(Tuning.ButtonHeight + 2 * Tuning.FocusRingPx);
             Width = PreferredWidth;
             TabStop = true;
         }
@@ -49,9 +50,9 @@ namespace B.Explorer.UI
             get
             {
                 if (string.IsNullOrEmpty(Text)) return Theme.S(36);
-                int w = TextRenderer.MeasureText(Text, Theme.Semi(9.5f)).Width + Theme.S(32);
+                int w = TextRenderer.MeasureText(Text, Theme.F(9.5f)).Width + Theme.S(28 + 2 * Tuning.FocusRingPx);
                 if (!string.IsNullOrEmpty(Glyph)) w += Theme.S(24);
-                return Math.Max(w, Theme.S(90));
+                return Math.Max(w, Theme.S(84));
             }
         }
 
@@ -79,21 +80,27 @@ namespace B.Explorer.UI
             base.OnKeyDown(e);
         }
 
+        protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+        protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+
+        // Estilo macOS: o corpo do botão fica recuado da borda do controle pela largura do anel de foco, que é desenhado
+        // nessa margem (azul translúcido, por fora do corpo) quando o foco do teclado está nele.
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             Theme.Hq(g);
             g.Clear(BackColor);
             Palette p = Theme.P;
-            var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-            float rad = Theme.Sf(8);
+            float ring = Theme.Sf(Tuning.FocusRingPx);
+            var r = new RectangleF(ring + 0.5f, ring + 0.5f, Width - 2 * ring - 1.5f, Height - 2 * ring - 1.5f);
+            float rad = Math.Min(Theme.Sf(Tuning.ButtonRadius), r.Height / 2f);
             Color fore = p.Text;
             switch (Kind)
             {
                 case BtnKind.Primary:
                 case BtnKind.Danger:
                 {
-                    Color fill = Kind == BtnKind.Primary ? p.Blue : p.Danger;
+                    Color fill = Kind == BtnKind.Primary ? p.Sel : p.Danger;
                     fore = Color.White;
                     if (!Enabled)
                     {
@@ -101,25 +108,35 @@ namespace B.Explorer.UI
                         fill = Theme.Mix(fill, BackColor, 0.55f);
                         fore = Theme.Mix(Color.White, fill, 0.45f);
                     }
-                    else if (Hover)
-                        fill = Kind == BtnKind.Primary ? Theme.Mix(fill, Color.White, Down ? 0.2f : 0.1f) : Theme.Mix(fill, Color.White, 0.12f);
+                    else if (Down) fill = Theme.Mix(fill, Color.Black, 0.12f);
+                    else if (Hover) fill = Theme.Mix(fill, Color.White, 0.08f);
                     Theme.FillRound(g, fill, r, rad);
                     break;
                 }
                 case BtnKind.Secondary:
-                    // sem borda: um preenchimento discreto já diz que é botão
-                    Theme.FillRound(g, Theme.Mix(BackColor, p.Text, Hover ? (Down ? 0.2f : 0.14f) : 0.08f), r, rad);
+                    if (p.Dark)
+                        // escuro: cinza translúcido sobre o fundo, sem borda
+                        Theme.FillRound(g, Theme.Mix(BackColor, Color.White, Down ? 0.28f : Hover ? 0.22f : 0.16f), r, rad);
+                    else
+                    {
+                        // claro: branco com borda fina e uma sombra de meio pixel embaixo, como o botão comum do macOS
+                        Theme.FillRound(g, Theme.Mix(BackColor, p.Text, 0.10f), new RectangleF(r.X, r.Y + 0.75f, r.Width, r.Height), rad);
+                        Theme.FillRound(g, Down ? Theme.Mix(p.Input, p.Text, 0.08f) : Hover ? Theme.Mix(p.Input, p.Text, 0.03f) : p.Input, r, rad);
+                        Theme.DrawRound(g, Theme.Mix(BackColor, p.Text, 0.16f), r, rad, 1f);
+                    }
                     break;
                 case BtnKind.Outline:
                     Theme.FillRound(g, Hover ? Theme.Alpha(p.Blue, 30) : Theme.Alpha(p.Blue, 10), r, rad);
                     Theme.DrawRound(g, Theme.Alpha(p.Blue, Hover ? 230 : 150), r, rad, Theme.Sf(1.2f));
-                    fore = p.Dark ? Theme.Mix(p.Blue, Color.White, 0.35f) : p.Blue;
+                    fore = p.Blue;
                     break;
                 case BtnKind.Ghost:
-                    if (Hover) Theme.FillRound(g, Theme.Mix(BackColor, p.Text, Down ? 0.16f : 0.1f), r, rad);
+                    if (Hover) Theme.FillRound(g, Theme.Mix(BackColor, p.Text, Down ? 0.14f : 0.08f), r, rad);
                     fore = p.Text2;
                     break;
             }
+            if (Focused && ShowFocusCues)
+                Theme.DrawRound(g, Theme.Alpha(p.Blue, 128), RectangleF.Inflate(r, ring / 2f, ring / 2f), rad + ring / 2f, ring);
             // o texto sai pelo GDI, que ignora transparência: nos botões sem fundo cheio, apagado é misturar com o fundo
             if (!Enabled && Kind != BtnKind.Primary && Kind != BtnKind.Danger) fore = Theme.Mix(fore, BackColor, 0.6f);
             string text = _busy ? (_busyText ?? "Aguarde...") : Text;
@@ -129,11 +146,12 @@ namespace B.Explorer.UI
             }
             else
             {
-                Size ts = TextRenderer.MeasureText(text, Theme.Semi(9.5f));
+                Font f = Theme.F(9.5f);   // o macOS escreve os botões no peso normal
+                Size ts = TextRenderer.MeasureText(text, f);
                 int gw = string.IsNullOrEmpty(Glyph) ? 0 : Theme.S(22);
                 int x = (Width - ts.Width - gw) / 2;
                 if (gw > 0) Theme.Glyph(g, Glyph, 11f, fore, new Rectangle(x, 0, Theme.S(18), Height));
-                Theme.Text(g, text, Theme.Semi(9.5f), fore, new Rectangle(x + gw, 0, ts.Width + 4, Height), TextFormatFlags.VerticalCenter);
+                Theme.Text(g, text, f, fore, new Rectangle(x + gw, 0, ts.Width + 4, Height), TextFormatFlags.VerticalCenter);
             }
         }
     }
@@ -193,37 +211,51 @@ namespace B.Explorer.UI
             g.Clear(BackColor);
             Theme.Hq(g);
             Palette p = Theme.P;
-            int box = Theme.S(16);
-            var r = new RectangleF(Theme.S(2) + 0.5f, (Height - box) / 2 + 0.5f, box - 1, box - 1);
-            Color edge = _checked ? p.Blue : Hover ? p.Text2 : p.Text3;
+            // Como no macOS: caixa de 14 px com canto de 3,5; marcada, azul cheio com o visto branco; a opção escolhida é um
+            // círculo azul com um ponto branco. O foco do teclado é o anel azul translúcido em volta da caixa.
+            int box = Theme.S(14);
+            var r = new RectangleF(Theme.S(5) + 0.5f, (Height - box) / 2 + 0.5f, box - 1, box - 1);
+            Color edge = Hover ? Theme.Mix(p.Outline, p.Text, 0.3f) : p.Outline;
+            Color empty = p.Dark ? Theme.Mix(BackColor, Color.White, 0.10f) : p.Input;
+            float ring = Theme.Sf(Tuning.FocusRingPx);
             if (Radio)
             {
-                using (var pen = new Pen(edge, Theme.Sf(1.4f))) g.DrawEllipse(pen, r);
                 if (_checked)
                 {
-                    float d = box * 0.5f;
-                    using (var b = new SolidBrush(p.Blue)) g.FillEllipse(b, r.X + (r.Width - d) / 2, r.Y + (r.Height - d) / 2, d, d);
+                    using (var b = new SolidBrush(p.Blue)) g.FillEllipse(b, r);
+                    float d = box * 0.4f;
+                    using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, r.X + (r.Width - d) / 2, r.Y + (r.Height - d) / 2, d, d);
                 }
+                else
+                {
+                    using (var b = new SolidBrush(empty)) g.FillEllipse(b, r);
+                    using (var pen = new Pen(edge, 1f)) g.DrawEllipse(pen, r);
+                }
+                if (Focused && ShowFocusCues)
+                    using (var pen = new Pen(Theme.Alpha(p.Blue, 128), ring)) g.DrawEllipse(pen, RectangleF.Inflate(r, ring / 2f, ring / 2f));
             }
-            else if (_checked)
+            else
             {
-                Theme.FillRound(g, p.Blue, r, Theme.Sf(3));
-                Theme.Glyph(g, G.Check, 8.5f, Color.White, Rectangle.Round(r));
+                float rad = Theme.Sf(3.5f);
+                if (_checked)
+                {
+                    Theme.FillRound(g, p.Blue, r, rad);
+                    Theme.Glyph(g, G.Check, 8f, Color.White, Rectangle.Round(r));
+                }
+                else
+                {
+                    Theme.FillRound(g, empty, r, rad);
+                    Theme.DrawRound(g, edge, r, rad, 1f);
+                }
+                if (Focused && ShowFocusCues)
+                    Theme.DrawRound(g, Theme.Alpha(p.Blue, 128), RectangleF.Inflate(r, ring / 2f, ring / 2f), rad + ring / 2f, ring);
             }
-            else Theme.DrawRound(g, edge, r, Theme.Sf(3), Theme.Sf(1.4f));
             var tr = new Rectangle(Theme.S(26), 0, Width - Theme.S(26), Height);
             Theme.Text(g, Text ?? "", Theme.F(9.5f), Enabled ? p.Text : p.Text3, tr, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
-            if (Focused)
-            {
-                // o foco do teclado: um traço sob o texto
-                int w = Math.Min(tr.Width, TextRenderer.MeasureText(Text ?? "", Theme.F(9.5f)).Width);
-                using (var pen = new Pen(Theme.Alpha(p.Blue, 200), Theme.Sf(1)))
-                    g.DrawLine(pen, tr.X, Height - Theme.S(3), tr.X + w, Height - Theme.S(3));
-            }
         }
     }
 
-    // Abas desenhadas: o título de cada uma; a escolhida sublinhada em azul.
+    // Abas desenhadas como o controle segmentado do macOS.
     public sealed class TabStrip : PControl
     {
         string[] _titles = new string[0];
@@ -260,9 +292,9 @@ namespace B.Explorer.UI
             int x = 0;
             for (int k = 0; k < _titles.Length; k++)
             {
-                int w = TextRenderer.MeasureText(_titles[k], Theme.Semi(10f)).Width + Theme.S(28);
+                int w = TextRenderer.MeasureText(_titles[k], Theme.F(9.5f)).Width + Theme.S(28);
                 if (k == i) return new Rectangle(x, 0, w, Height - 1);
-                x += w + Theme.S(2);
+                x += w;
             }
             return Rectangle.Empty;
         }
@@ -311,27 +343,34 @@ namespace B.Explorer.UI
         protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
         protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
 
+        // Controle segmentado do macOS: um trilho cinza com cantos arredondados e o segmento escolhido numa pílula clara.
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             g.Clear(BackColor);
             Theme.Hq(g);
             Palette p = Theme.P;
-            using (var pen = new Pen(p.Border)) g.DrawLine(pen, 0, Height - 1, Width, Height - 1);
+            if (_titles.Length == 0) return;
+            Rectangle last = TabRect(_titles.Length - 1);
+            int ty = Theme.S(4), th = Height - 2 * Theme.S(4);
+            var track = new RectangleF(0.5f, ty + 0.5f, last.Right - 1, th - 1);
+            Theme.FillRound(g, Theme.Mix(BackColor, p.Text, p.Dark ? 0.12f : 0.08f), track, Theme.Sf(7));
             for (int i = 0; i < _titles.Length; i++)
             {
                 Rectangle r = TabRect(i);
                 bool sel = i == _selected;
-                if (i == _hover && !sel) Theme.FillRound(g, Theme.Mix(BackColor, p.CardHi, 0.6f), new RectangleF(r.X, r.Y + Theme.S(3), r.Width, r.Height - Theme.S(6)), Theme.Sf(5));
-                Theme.Text(g, _titles[i], Theme.Semi(10f), sel ? p.Text : p.Text2, r, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                var seg = new RectangleF(r.X + Theme.S(2), ty + Theme.S(2), r.Width - Theme.S(4), th - Theme.S(4));
                 if (sel)
                 {
-                    int lw = r.Width - Theme.S(16);
-                    Theme.FillRound(g, p.Blue, new RectangleF(r.X + (r.Width - lw) / 2, Height - Theme.S(3), lw, Theme.S(3)), Theme.Sf(1.5f));
-                    if (Focused)
-                        using (var pen = new Pen(Theme.Alpha(p.Blue, 160)) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dot })
-                            g.DrawRectangle(pen, r.X + 2, r.Y + 2, r.Width - 5, r.Height - Theme.S(6));
+                    Color pill = p.Dark ? Theme.Mix(BackColor, Color.White, 0.26f) : p.Input;
+                    if (!p.Dark) Theme.FillRound(g, Theme.Mix(BackColor, p.Text, 0.18f), new RectangleF(seg.X, seg.Y + 0.75f, seg.Width, seg.Height), Theme.Sf(5));
+                    Theme.FillRound(g, pill, seg, Theme.Sf(5));
+                    if (Focused && ShowFocusCues)
+                        Theme.DrawRound(g, Theme.Alpha(p.Blue, 128), RectangleF.Inflate(seg, 1, 1), Theme.Sf(6), Theme.Sf(2));
                 }
+                else if (i == _hover)
+                    Theme.FillRound(g, Theme.Mix(BackColor, p.Text, p.Dark ? 0.18f : 0.13f), seg, Theme.Sf(5));
+                Theme.Text(g, _titles[i], Theme.F(9.5f), sel ? p.Text : p.Text2, r, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
         }
     }
@@ -665,9 +704,10 @@ namespace B.Explorer.UI
                 if (sel)
                 {
                     Theme.Hq(g);
-                    Theme.FillRound(g, p.CardHi, new RectangleF(Theme.S(2), y + 1, usable - Theme.S(4), rh - 2), Theme.Sf(4));
+                    // como as tabelas do macOS: azul com texto branco com o foco aqui; cinza sem ele
+                    Theme.FillRound(g, Focused ? p.Sel : p.SelDim, new RectangleF(Theme.S(2), y + 1, usable - Theme.S(4), rh - 2), Theme.Sf(5));
                 }
-                if (r == _focus && Focused)
+                if (r == _focus && Focused && !sel)
                 {
                     Theme.Hq(g);
                     Theme.DrawRound(g, Theme.Alpha(p.Blue, 170), new RectangleF(Theme.S(2) + 0.5f, y + 1.5f, usable - Theme.S(4) - 1, rh - 3), Theme.Sf(4), 1f);
@@ -680,7 +720,7 @@ namespace B.Explorer.UI
                     TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
                         (col.Path ? TextFormatFlags.PathEllipsis : TextFormatFlags.EndEllipsis) | (col.Right ? TextFormatFlags.Right : 0);
                     string role = CellRole != null ? CellRole(r, k) : null;
-                    Theme.Text(g, cells[k] ?? "", f, role != null ? Theme.LabelColor(role) : col.Main || sel ? p.Text : p.Text2, cr, fl);
+                    Theme.Text(g, cells[k] ?? "", f, sel && Focused ? Color.White : role != null ? Theme.LabelColor(role) : col.Main || sel ? p.Text : p.Text2, cr, fl);
                 }
             }
             g.ResetClip();
@@ -761,9 +801,18 @@ namespace B.Explorer.UI
     // Menus (ContextMenuStrip) no tema.
     public class MenuRenderer : ToolStripRenderer
     {
+        // o menu do macOS fica um tom acima da janela no tema escuro; no claro, branco
+        static Color MenuBack { get { return Theme.P.Dark ? Theme.Mix(Theme.P.Card, Color.White, 0.10f) : Theme.P.Card; } }
+
+        protected override void Initialize(ToolStrip toolStrip)
+        {
+            base.Initialize(toolStrip);
+            toolStrip.Padding = new Padding(0, Theme.S(5), 0, Theme.S(5));
+        }
+
         protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
         {
-            using (var b = new SolidBrush(Theme.P.Card)) e.Graphics.FillRectangle(b, e.AffectedBounds);
+            using (var b = new SolidBrush(MenuBack)) e.Graphics.FillRectangle(b, e.AffectedBounds);
         }
 
         protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
@@ -773,9 +822,10 @@ namespace B.Explorer.UI
 
         protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
         {
-            if (!e.Item.Selected) return;
+            // como no macOS: o item sob o mouse em azul, com texto branco
+            if (!e.Item.Selected || !e.Item.Enabled) return;
             Theme.Hq(e.Graphics);
-            Theme.FillRound(e.Graphics, Theme.P.CardHi, new RectangleF(3, 1, e.Item.Width - 6, e.Item.Height - 2), Theme.Sf(6));
+            Theme.FillRound(e.Graphics, Theme.P.Sel, new RectangleF(Theme.S(5), 0, e.Item.Width - Theme.S(10), e.Item.Height), Theme.Sf(5));
         }
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
@@ -783,6 +833,7 @@ namespace B.Explorer.UI
             var mi = e.Item as ToolStripMenuItem;
             Color c = mi != null && mi.Checked ? Theme.P.Blue : Theme.P.Text;
             if (!e.Item.Enabled) c = Theme.P.Text3;
+            else if (e.Item.Selected) c = Color.White;
             TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, new Rectangle(Theme.S(12), 0, e.Item.Width - Theme.S(16), e.Item.Height), c,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
         }
@@ -791,7 +842,7 @@ namespace B.Explorer.UI
 
         protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
         {
-            using (var pen = new Pen(Theme.P.Border)) e.Graphics.DrawLine(pen, 8, e.Item.Height / 2, e.Item.Width - 8, e.Item.Height / 2);
+            using (var pen = new Pen(Theme.P.Border)) e.Graphics.DrawLine(pen, Theme.S(14), e.Item.Height / 2, e.Item.Width - Theme.S(14), e.Item.Height / 2);
         }
     }
 }

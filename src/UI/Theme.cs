@@ -14,10 +14,12 @@ namespace B.Explorer.UI
     {
         public bool Dark;
         public Color Bg, Side, Card, CardHi, Border, Input, Text, Text2, Text3, Blue, Ok, Danger, Warn;
+        public Color Outline;  // contorno de campo e caixa (Border é a divisória fina, que não precisa de contraste)
+        public Color FrameCaption, FrameBorder;   // a moldura da janela (barra de título e borda): as cores de antes do estilo Apple
+        public Color Sel;      // fundo da seleção do painel ativo e do item de menu sob o mouse (texto branco)
         public Color SelDim;   // a seleção do painel que não está ativo
-        // Cada área tem a sua cor de fundo. No tema escuro várias repetem outra (CardDim = Card, Nav = Bg, Tabs e Status =
-        // Side, Address e Queue = Card, Track = Border); no claro são tons vizinhos de azul-acinzentado, para o painel
-        // ativo se destacar e as áreas não se misturarem.
+        // Cada área tem a sua cor de fundo: cinzas neutros vizinhos, no estilo do macOS, para o painel ativo se destacar
+        // e as áreas não se misturarem.
         public Color CardDim;  // a lista do painel que não está ativo (Card é a do ativo)
         public Color Nav;      // a barra lateral
         public Color Tabs;     // a faixa de abas
@@ -41,37 +43,43 @@ namespace B.Explorer.UI
 
     public static class Theme
     {
+        // Estilo Apple (macOS): cinzas neutros, sem tom azulado; a lista é a superfície mais escura no tema escuro e a
+        // mais clara no claro, como no Finder. Os valores vêm das cores de sistema do macOS, trocadas pela variante de
+        // alto contraste da Apple quando a comum não chega a 4,5:1 (texto) ou 3:1 (contorno de campo) sobre o fundo.
         public static readonly Palette DarkP = new Palette
         {
             Dark = true,
-            Bg = Hex("#18191B"), Side = Hex("#1F2023"), Card = Hex("#25262A"), CardHi = Hex("#2F3A55"),
-            Border = Hex("#34363A"), Input = Hex("#1A1B1E"),
-            Text = Hex("#E6E6E6"), Text2 = Hex("#A9ABB0"), Text3 = Hex("#8B8D93"),
-            Blue = Hex("#0A84FF"), Ok = Hex("#3ECF6E"), Danger = Hex("#FF5A5A"), Warn = Hex("#FFD166"), SelDim = Hex("#3A3C42"),
-            // as mesmas cores de sempre: no tema escuro estas áreas não têm tom próprio
-            CardDim = Hex("#25262A"), Nav = Hex("#18191B"), Tabs = Hex("#1F2023"), Address = Hex("#25262A"), Queue = Hex("#25262A"),
-            Status = Hex("#1F2023"), Track = Hex("#34363A"), SelDimSolid = false
+            Bg = Hex("#232325"), Side = Hex("#2A2A2C"), Card = Hex("#1C1C1E"), CardHi = Hex("#3A3A3C"),
+            Border = Hex("#38383A"), Outline = Hex("#6E6E73"), Input = Hex("#29292B"),
+            Text = Hex("#E6E6E8"), Text2 = Hex("#98989D"), Text3 = Hex("#929297"),
+            Blue = Hex("#0A84FF"), Sel = Hex("#0058D0"), Ok = Hex("#30D158"), Danger = Hex("#FF453A"), Warn = Hex("#FF9F0A"),
+            SelDim = Hex("#464646"),
+            CardDim = Hex("#202022"), Nav = Hex("#232325"), Tabs = Hex("#19191B"), Address = Hex("#2A2A2C"), Queue = Hex("#1C1C1E"),
+            Status = Hex("#232325"), Track = Hex("#3A3A3C"), SelDimSolid = false,
+            FrameCaption = Hex("#1F2023"), FrameBorder = Hex("#34363A")
         };
 
-        // Azul-acinzentado: o fundo da janela é o tom mais fechado, a lista do painel ativo é um cartão quase branco e a do
-        // outro painel, um cartão apagado. Os textos têm pelo menos 4,5:1 sobre todos estes fundos; a borda, o azul e a
-        // seleção do painel inativo, pelo menos 3:1 contra o fundo ao lado (WCAG).
+        // Claro: janela e barra lateral #ECECEE, lista branca, faixa de abas um tom abaixo e a aba da frente clara. A seleção
+        // do painel ativo é o azul de seleção do Finder (#0063E1, texto branco a 5,4:1); a do outro painel, o cinza da
+        // seleção sem foco do macOS, com o texto normal.
         public static readonly Palette LightP = new Palette
         {
             Dark = false,
-            Bg = Hex("#CBD4DF"), Side = Hex("#DDE3EA"), Card = Hex("#FCFDFE"), CardHi = Hex("#BFD3F5"),
-            Border = Hex("#66727F"), Input = Hex("#FFFFFF"),
-            Text = Hex("#171B21"), Text2 = Hex("#3E4550"), Text3 = Hex("#4F5762"),
-            Blue = Hex("#0A50C2"), Ok = Hex("#0B6230"), Danger = Hex("#A81219"), Warn = Hex("#8A3F06"), SelDim = Hex("#56657A"),
-            CardDim = Hex("#E6EBF1"), Nav = Hex("#D5DCE5"), Tabs = Hex("#D1D9E3"), Address = Hex("#DFE6EE"), Queue = Hex("#E9EEF3"),
-            Status = Hex("#D8DFE7"), Track = Hex("#B4C0CD"), SelDimSolid = true
+            Bg = Hex("#ECECEE"), Side = Hex("#F6F6F7"), Card = Hex("#FFFFFF"), CardHi = Hex("#E4E4E8"),
+            Border = Hex("#D9D9DC"), Outline = Hex("#8A8A8E"), Input = Hex("#FFFFFF"),
+            Text = Hex("#1D1D1F"), Text2 = Hex("#636366"), Text3 = Hex("#69696E"),
+            Blue = Hex("#0063E1"), Sel = Hex("#0063E1"), Ok = Hex("#1F7A35"), Danger = Hex("#D70015"), Warn = Hex("#C93400"),
+            SelDim = Hex("#DCDCDC"),
+            CardDim = Hex("#FAFAFA"), Nav = Hex("#ECECEE"), Tabs = Hex("#E2E2E5"), Address = Hex("#F6F6F7"), Queue = Hex("#FFFFFF"),
+            Status = Hex("#ECECEE"), Track = Hex("#E0E0E3"), SelDimSolid = false,
+            FrameCaption = Hex("#DDE3EA"), FrameBorder = Hex("#66727F")
         };
 
         public static Palette P = DarkP;
         public static event EventHandler Changed;
         public static float Scale = 1f;
         public static string IconFamily = "Segoe MDL2 Assets";
-        // A fonte do Windows 11 quando existe (mais próxima das fontes atuais); senão a Segoe UI de sempre.
+        // A Inter embutida (LoadInter); sem ela, a fonte do Windows 11 quando existe, senão a Segoe UI de sempre.
         static string UiFamily = "Segoe UI", SemiFamily = "Segoe UI Semibold";
         static readonly Dictionary<string, Font> Fonts = new Dictionary<string, Font>();
 
@@ -89,6 +97,7 @@ namespace B.Explorer.UI
                     if (FamilyExists(dc, "Segoe Fluent Icons")) IconFamily = "Segoe Fluent Icons";
                     if (FamilyExists(dc, "Segoe UI Variable Text")) UiFamily = "Segoe UI Variable Text";
                     if (FamilyExists(dc, "Segoe UI Variable Text Semibold")) SemiFamily = "Segoe UI Variable Text Semibold";
+                    LoadInter();
                     PresetSystemFonts(dc);
                 }
                 finally { g.ReleaseHdc(dc); }
@@ -186,6 +195,52 @@ namespace B.Explorer.UI
             if (ff == null) PrivateFamilies[family] = null;
             return ff;
         }
+
+        // ---------------------------------------------------------------- Inter, a fonte da interface
+        // A Inter (licença SIL OFL, assets\fonts) vai dentro do exe, porque o visual segue o da Apple e a fonte dela
+        // (SF Pro) só pode ser usada nos sistemas da Apple. Cada arquivo entra duas vezes: no GDI+ (coleção particular,
+        // para medir e criar a Font) e no GDI (AddFontMemResourceEx, só deste processo), que é quem desenha o texto
+        // (TextRenderer) e não enxerga a coleção particular. Se um dos dois recusar, fica a Segoe UI de antes.
+        // A memória dos arquivos nunca é liberada: o GDI+ lê dela enquanto o programa estiver aberto.
+        [DllImport("gdi32.dll")]
+        static extern IntPtr AddFontMemResourceEx(IntPtr data, uint length, IntPtr reserved, ref uint fonts);
+
+        static void LoadInter()
+        {
+            try
+            {
+                var gdiplus = new PrivateFontCollection();
+                int gdi = 0;
+                foreach (string name in new[] { "Inter-Regular.ttf", "Inter-SemiBold.ttf" })
+                    using (System.IO.Stream s = typeof(Theme).Assembly.GetManifestResourceStream(name))
+                    {
+                        if (s == null) return;   // build sem a fonte: Segoe UI
+                        var data = new byte[s.Length];
+                        int read = 0;
+                        while (read < data.Length) { int n = s.Read(data, read, data.Length - read); if (n <= 0) break; read += n; }
+                        IntPtr mem = Marshal.AllocCoTaskMem(data.Length);
+                        Marshal.Copy(data, 0, mem, data.Length);
+                        gdiplus.AddMemoryFont(mem, data.Length);
+                        uint count = 0;
+                        if (AddFontMemResourceEx(mem, (uint)data.Length, IntPtr.Zero, ref count) != IntPtr.Zero) gdi++;
+                    }
+                FontFamily regular = null, semi = null;
+                foreach (FontFamily f in gdiplus.Families)
+                {
+                    if (f.Name == "Inter") regular = f;
+                    else if (f.Name == "Inter SemiBold") semi = f;
+                }
+                if (gdi < 2 || regular == null || semi == null) return;
+                PrivateFamilies["Inter"] = regular;
+                PrivateFamilies["Inter SemiBold"] = semi;
+                _inter = gdiplus;
+                UiFamily = "Inter";
+                SemiFamily = "Inter SemiBold";
+            }
+            catch (Exception) { }   // fica a Segoe UI
+        }
+
+        static PrivateFontCollection _inter;   // vive enquanto o processo viver, como _private
 
         static Font Make(string family, float size, FontStyle style)
         {
@@ -390,14 +445,14 @@ namespace B.Explorer.UI
         }
 
         // Âmbar de barra e marca (P.Warn no tema claro é escuro, feito para texto).
-        public static Color Amber { get { return P.Dark ? P.Warn : Hex("#F59E0B"); } }
+        public static Color Amber { get { return P.Dark ? P.Warn : Hex("#FF9500"); } }
 
         public static Color Alpha(Color c, int a) { return Color.FromArgb(Math.Max(0, Math.Min(255, a)), c); }
 
         public static Font F(float size) { return F(size, FontStyle.Regular, false); }
         public static Font F(float size, FontStyle style) { return F(size, style, false); }
 
-        // Fonte em cache. semi = Segoe UI Semibold.
+        // Fonte em cache. semi = a versão seminegrito (Inter SemiBold, ou Segoe UI Semibold sem a Inter).
         public static Font F(float size, FontStyle style, bool semi)
         {
             string key = size + "|" + style + "|" + semi;
@@ -512,14 +567,14 @@ namespace B.Explorer.UI
 
         static int ColorRef(Color c) { return c.R | (c.G << 8) | (c.B << 16); }
 
-        // Barra de título escura/clara e na cor da lateral (Windows 11).
+        // Barra de título escura/clara com a moldura de antes (Windows 11): o Leandro preferiu manter a dele ao estilo Apple.
         public static void ApplyWindow(Form f)
         {
             if (!f.IsHandleCreated) return;
             int dark = P.Dark ? 1 : 0;
             DwmSetWindowAttribute(f.Handle, 20, ref dark, 4);
             DwmSetWindowAttribute(f.Handle, 19, ref dark, 4);
-            int caption = ColorRef(P.Side), text = ColorRef(P.Text), border = ColorRef(P.Border);
+            int caption = ColorRef(P.FrameCaption), text = ColorRef(P.Text), border = ColorRef(P.FrameBorder);
             DwmSetWindowAttribute(f.Handle, 35, ref caption, 4);
             DwmSetWindowAttribute(f.Handle, 36, ref text, 4);
             DwmSetWindowAttribute(f.Handle, 34, ref border, 4);
