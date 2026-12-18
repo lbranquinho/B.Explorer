@@ -5,12 +5,13 @@ rem   build.cmd test   compila e roda bin\B.Explorer.Tests.exe
 rem   build.cmd dev    compila bin\B.Explorer.Dev.exe (com /define:DEV)
 rem   build.cmd bench  compila bin\B.Explorer.Bench.exe
 rem   build.cmd setup  compila bin\B.Explorer.exe e o instalador bin\B.Explorer.Setup.exe (com o programa dentro)
+rem   build.cmd check  so compila (Core sem WinForms + testes, e a interface), sem rodar nada; usado pelo hook do Claude Code
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 rem um alvo digitado errado nao pode virar o build padrao sem aviso
 if "%~1"=="" goto :alvo_ok
-for %%A in (test dev bench setup) do if /i "%~1"=="%%A" goto :alvo_ok
-echo ERRO: alvo desconhecido "%~1". Alvos validos: test, dev, bench, setup ^(ou nenhum, para bin\B.Explorer.exe^).
+for %%A in (test dev bench setup check) do if /i "%~1"=="%%A" goto :alvo_ok
+echo ERRO: alvo desconhecido "%~1". Alvos validos: test, dev, bench, setup, check ^(ou nenhum, para bin\B.Explorer.exe^).
 exit /b 2
 :alvo_ok
 set FW=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319
@@ -26,7 +27,17 @@ set CORE_REFS=/r:System.dll /r:System.Core.dll /r:System.Data.dll /r:"%FW%\Syste
 
 if /i "%1"=="test" goto :test
 if /i "%1"=="dev" goto :dev
-if /i "%1"=="bench" goto :bench
+if /i "%1"=="bench" goto :check
+rem nao roda os testes (eles mexem na Lixeira real): so confere que tudo compila
+"%CSC%" %OPTS% %CORE_REFS% /target:exe /out:bin\B.Explorer.Check.exe /win32manifest:app.manifest /recurse:src\Core\*.cs /recurse:tests\*.cs
+if errorlevel 1 exit /b 1
+"%CSC%" %OPTS% %REFS% /define:DEV /target:winexe /out:bin\B.Explorer.Check.Ui.exe /win32manifest:app.manifest %FONTS% /recurse:src\*.cs
+if errorlevel 1 exit /b 1
+echo OK: tudo compila
+exit /b 0
+
+:bench
+if /i "%1"=="check" goto :check
 set SETUP=0
 if /i "%1"=="setup" set SETUP=1
 
