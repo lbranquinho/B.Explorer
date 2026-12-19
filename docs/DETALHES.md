@@ -292,6 +292,21 @@ Com Android, escolha "Transferência de arquivos" no aviso de USB do celular.
 Sem celular, a versão de desenvolvimento aceita `/aparelho=<pasta>[:leitura][:lento]`, que mostra uma pasta do disco
 como se fosse um celular.
 
+## Cópia sem passar os dados pelo PC
+
+Arquivos a partir de 1 MB tentam, nesta ordem, antes da cópia normal:
+
+- **Clonagem de blocos** (ReFS, Dev Drive), no mesmo volume: o destino aponta para os mesmos blocos da origem.
+- **Cópia no servidor** (SMB 2 ou mais novo), entre pastas de rede do mesmo servidor, inclusive de um compartilhamento
+  para outro: o PC só pede ao servidor que copie, em pedidos de 16 MB, e os dados não fazem a ida e volta pela rede. É
+  o mesmo recurso que o Explorer do Windows usa.
+
+As duas gravam no temporário de sempre, e depois o começo e o fim dos dois arquivos são comparados. Qualquer recusa
+(disco local, servidores diferentes, servidor antigo, Samba sem suporte) ou diferença devolve o temporário vazio, e a
+cópia segue pelo caminho normal: elas nunca decidem se o arquivo é copiado. Conferência, nome final, diário, desfazer e
+o mover seguro (a origem só sai depois da cópia completa e conferida) não mudam. Com a conferência ligada, a releitura
+dos dois lados ainda passa pela rede.
+
 ## Limites medidos
 
 Medidos num computador só (Windows 11, SSD NVMe, 4.291 fontes instaladas e as extensões de menu que ele tem), cada

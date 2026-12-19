@@ -132,19 +132,23 @@ namespace B.Explorer.Core
             }
         }
 
-        // Clonagem de blocos (ver BlockClone): só de um arquivo do disco para outro do disco, a partir de
-        // Tuning.CloneMinBytes. false: nada foi feito e a cópia segue pelo caminho normal.
+        // Cópia sem passar os dados pelo programa, só de um arquivo do disco ou da rede para outro: primeiro a clonagem
+        // de blocos (ver BlockClone, a partir de Tuning.CloneMinBytes), depois a cópia no servidor de rede (ver
+        // ServerCopy, a partir de Tuning.ServerCopyMinBytes). false: nada foi feito e a cópia segue pelo caminho normal.
         static bool TryClone(IReader reader, IWriter writer, Item item, PauseGate gate, CancellationToken ct, Action<int> onBytes, out long total)
         {
             total = 0;
             var r = reader as FsReader;
             var w = writer as FsWriter;
-            if (r == null || w == null || item.Size < Tuning.CloneMinBytes) return false;
+            long min = Math.Min(Tuning.CloneMinBytes, Tuning.ServerCopyMinBytes);
+            if (r == null || w == null || item.Size < min) return false;
             long size = r.CurrentSize;
-            if (size < Tuning.CloneMinBytes) return false;
+            if (size < min) return false;
             Action<long> done = null;
             if (onBytes != null) done = delegate(long n) { onBytes((int)n); };
-            if (!w.CloneFrom(r, size, gate, ct, done)) return false;
+            bool ok = size >= Tuning.CloneMinBytes && w.CloneFrom(r, size, gate, ct, done);
+            if (!ok) ok = size >= Tuning.ServerCopyMinBytes && w.ServerCopyFrom(r, size, gate, ct, done);
+            if (!ok) return false;
             total = size;
             return true;
         }
