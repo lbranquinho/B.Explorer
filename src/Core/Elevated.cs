@@ -343,8 +343,14 @@ namespace B.Explorer.Core
                         return new ElevatedOutcome { Ok = true };
                     }
                 case ElevatedItem.RemoveDir:
-                    source.RemoveEmptyDir(it.Source);
-                    return new ElevatedOutcome { Ok = true };
+                    {
+                        source.RemoveEmptyDir(it.Source);
+                        // Como na passada (Job.RemoveIfEmpty): a pasta da origem que saiu entra no diário, para o desfazer
+                        // poder recriá-la vazia.
+                        var o = new ElevatedOutcome { Ok = true };
+                        o.Journal.Add(new JournalEntry { Kind = JournalKind.RemovedDir, Path = it.Source });
+                        return o;
+                    }
                 default:
                     return new ElevatedOutcome { Message = "operação desconhecida: " + it.Op };
             }
