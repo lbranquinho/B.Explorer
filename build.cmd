@@ -27,16 +27,7 @@ set CORE_REFS=/r:System.dll /r:System.Core.dll /r:System.Data.dll /r:"%FW%\Syste
 
 if /i "%1"=="test" goto :test
 if /i "%1"=="dev" goto :dev
-if /i "%1"=="bench" goto :check
-rem nao roda os testes (eles mexem na Lixeira real): so confere que tudo compila
-"%CSC%" %OPTS% %CORE_REFS% /target:exe /out:bin\B.Explorer.Check.exe /win32manifest:app.manifest /recurse:src\Core\*.cs /recurse:tests\*.cs
-if errorlevel 1 exit /b 1
-"%CSC%" %OPTS% %REFS% /define:DEV /target:winexe /out:bin\B.Explorer.Check.Ui.exe /win32manifest:app.manifest %FONTS% /recurse:src\*.cs
-if errorlevel 1 exit /b 1
-echo OK: tudo compila
-exit /b 0
-
-:bench
+if /i "%1"=="bench" goto :bench
 if /i "%1"=="check" goto :check
 set SETUP=0
 if /i "%1"=="setup" set SETUP=1
@@ -54,6 +45,15 @@ exit /b 0
 "%CSC%" %OPTS% %REFS% /define:DEV /target:winexe /out:bin\B.Explorer.Dev.exe /win32manifest:app.manifest /win32icon:assets\b-explorer.ico /resource:assets\b-explorer.ico,b-explorer.ico %FONTS% /recurse:src\*.cs
 if errorlevel 1 exit /b 1
 echo OK: bin\B.Explorer.Dev.exe
+exit /b 0
+
+:check
+rem nao roda os testes (eles mexem na Lixeira real): so confere que tudo compila
+"%CSC%" %OPTS% %CORE_REFS% /target:exe /out:bin\B.Explorer.Check.exe /win32manifest:app.manifest /recurse:src\Core\*.cs /recurse:tests\*.cs
+if errorlevel 1 exit /b 1
+"%CSC%" %OPTS% %REFS% /define:DEV /target:winexe /out:bin\B.Explorer.Check.Ui.exe /win32manifest:app.manifest %FONTS% /recurse:src\*.cs
+if errorlevel 1 exit /b 1
+echo OK: tudo compila
 exit /b 0
 
 :test
