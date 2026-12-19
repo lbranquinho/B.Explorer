@@ -174,7 +174,7 @@ namespace B.Explorer.Core
                         fs.Write(buf, 0, n);
                     }
                 }
-                if (File.Exists(target)) File.Delete(target);
+                if (File.Exists(target)) SetAside(target);   // pode ser a cópia que a pessoa editou: nunca some de vez
                 File.Move(temp, target);
                 try { File.SetLastWriteTimeUtc(target, it.ModifiedUtc); } catch (Exception) { }
             }
@@ -189,6 +189,47 @@ namespace B.Explorer.Core
                 if (loc is IPassEnd) ((IPassEnd)loc).PassEnded();
             }
             return target;
+        }
+
+        // Só para testes: recebe para onde foi a cópia antiga (o $R da Lixeira ou o nome novo ao lado).
+        internal static Action<string> SetAsideDone;
+
+        // Tira do caminho a cópia extraída antes, que pode ter sido editada e salva pela pessoa no programa que a abriu.
+        // Vai para a Lixeira; onde não houver Lixeira, ou se ela recusar, fica ao lado com outro nome. Nunca é apagada de vez
+        // por aqui. Devolve para onde foi (null: o próprio Windows perguntou e a pessoa aceitou apagar de vez).
+        internal static string SetAside(string path)
+        {
+            return SetAside(path, RecycleBin.Supported(path));
+        }
+
+        internal static string SetAside(string path, bool useBin)
+        {
+            string where = null;
+            bool moved = false;
+            if (useBin)
+            {
+                try
+                {
+                    string token = RecycleBin.Send(new List<string> { path })[0];
+                    if (token != RecycleBin.NotDeleted) { where = token; moved = true; }
+                }
+                catch (Exception ex) { Log.Error("ZIP", ex); }   // a Lixeira não aceitou: fica ao lado, logo abaixo
+            }
+            if (!moved)
+            {
+                string dir = Path.GetDirectoryName(path);
+                string name = Path.GetFileNameWithoutExtension(path), ext = Path.GetExtension(path);
+                for (int n = 1; ; n++)
+                {
+                    where = Path.Combine(dir, name + (n == 1 ? " (editado)" : " (editado " + n + ")") + ext);
+                    if (!File.Exists(where) && !Directory.Exists(where)) break;
+                }
+                File.Move(path, where);   // em uso: lança, e a cópia antiga continua onde estava
+            }
+            Log.Info("ZIP", "cópia extraída antes guardada em " + (where ?? "(fora do disco; o Windows pediu confirmação ou a Lixeira não devolveu o item)") + ": " + path);
+            Action<string> done = SetAsideDone;
+            if (done != null) done(where);
+            return where;
         }
     }
 }
