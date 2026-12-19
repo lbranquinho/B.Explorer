@@ -276,6 +276,39 @@ namespace B.Explorer.Tests
             T.Eq(@"Moved X:\src\b.txt>Y:\dst\b.txt", JobSortedJournalText(job), "a entrada da cópia virou Moved");
         }
 
+        // Mover: a pasta da origem esvaziou mas não saiu por acesso negado. Removida como administrador, ela entra no diário
+        // como na passada, e o desfazer a recria vazia.
+        public static void Elevated_EmptyDir_Removed_JournalSaysRemovedDir_UndoRecreates()
+        {
+            var m = new MemLocation();
+            byte[] a = IoBytes(100, 1);
+            m.AddFile(@"X:\src\p\a.txt", a, JobTime);
+            m.AddDir(@"X:\src\p\vazia");
+            m.AddDir(JobDst);
+            var src = new JobProbe(m);
+            src.BeforeRemoveEmptyDir = path => { if (path == @"X:\src\p\vazia") throw new UnauthorizedAccessException("Acesso negado."); };
+            Job job = JobRunToEnd(JobMove(src, m, JobDst, @"X:\src\p"));
+            T.Eq(1, job.PendingErrors.Count, "um erro: " + JobErrorsText(job));
+            T.True(job.PendingErrors[0].AccessDenied && job.PendingErrors[0].Retry == ErrorRetry.EmptyDir, "a pasta vazia ficou, por acesso negado");
+            T.True(!job.Journal.Entries.Any(e => e.Kind == JournalKind.RemovedDir && e.Path == @"X:\src\p\vazia"), "ainda fora do diário");
+
+            T.True(ElevatedRetry.TryBegin(job), "começa");
+            T.Eq(ElevatedRetry.TextDone, ElevatedRetry.Run(job, @"C:\B.Explorer.exe", Path.GetTempPath(), ElInProcess(m, m)), "feito");
+            T.Eq(0, job.PendingErrors.Count, "sem erros");
+            T.True(m.Stat(@"X:\src\p\vazia") == null, "a pasta saiu");
+            T.Eq(1, job.Journal.Entries.Count(e => e.Kind == JournalKind.RemovedDir && e.Path == @"X:\src\p\vazia"), "e entrou no diário");
+
+            var s = new UndoStack();
+            var q = new CopyQueue();
+            s.Push(job.Journal);
+            UndoResult r = UnUndo(s, q, false);
+            UnIdle(q);
+            T.True(IoSame(a, m.Read(@"X:\src\p\a.txt")), "o arquivo voltou");
+            Item back = m.Stat(@"X:\src\p\vazia");
+            T.True(back != null && back.IsDir, "a pasta vazia voltou");
+            T.Eq(0, r.SkippedChanged.Count, "nada pulado");
+        }
+
         public static void Elevated_SourceLeft_SourceChanged_NotDeleted()
         {
             var m = new MemLocation();
