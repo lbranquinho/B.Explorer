@@ -91,5 +91,60 @@ namespace B.Explorer.Tests
             ((IPassEnd)spec.Source).PassEnded();
             File.Delete(zip);   // nada ficou aberto
         }
+
+        // A cópia extraída para abrir foi editada e salva pela pessoa; abrir o mesmo item do ZIP de novo extrai outra vez,
+        // e a editada vai para a Lixeira em vez de sumir de vez.
+        public static void ZipFolder_ExtractForOpen_EditedCopyGoesToBin()
+        {
+            string root;
+            string zip = MakeBrowseZip(out root);
+            string item = zip + @"\leia.txt";
+            string copy = ZipFolders.ExtractForOpen(item, CancellationToken.None);
+            File.WriteAllText(copy, "editado pela pessoa");
+            string where = null;
+            int calls = 0;
+            ZipFolders.SetAsideDone = delegate(string w) { where = w; calls++; };
+            try
+            {
+                T.Eq(copy, ZipFolders.ExtractForOpen(item, CancellationToken.None), "o mesmo caminho");
+                T.Eq("olá do zip", File.ReadAllText(copy), "extraído de novo do ZIP");
+                T.Eq(1, calls, "a cópia antiga saiu do caminho uma vez");
+                T.True(!string.IsNullOrEmpty(where), "foi para algum lugar");
+                T.True(Path.GetFileName(where).StartsWith("$R"), "na Lixeira: " + where);
+                T.Eq("editado pela pessoa", File.ReadAllText(where), "a edição está na Lixeira");
+                T.Eq(copy, ZipFolders.ExtractForOpen(item, CancellationToken.None), "sem mudança: a mesma cópia");
+                T.Eq(1, calls, "a cópia igual não sai do lugar");
+            }
+            finally
+            {
+                ZipFolders.SetAsideDone = null;
+                if (where != null && File.Exists(where))
+                {
+                    File.Delete(where);
+                    File.Delete(RecycleInfoPath(where));
+                }
+                File.Delete(copy);
+            }
+        }
+
+        // Onde não há Lixeira, a cópia antiga fica ao lado com outro nome, sem sobrescrever outra guardada antes.
+        public static void ZipFolder_SetAside_WithoutBin_KeepsNextToIt()
+        {
+            string d = T.TempDir();
+            string f = Path.Combine(d, "nota.txt");
+            File.WriteAllText(f, "um");
+            string first = ZipFolders.SetAside(f, false);
+            T.Eq(Path.Combine(d, "nota (editado).txt"), first, "primeiro nome");
+            File.WriteAllText(f, "dois");
+            string second = ZipFolders.SetAside(f, false);
+            T.Eq(Path.Combine(d, "nota (editado 2).txt"), second, "segundo nome, sem sobrescrever o primeiro");
+            T.Eq("um", File.ReadAllText(first), "o primeiro intacto");
+            T.Eq("dois", File.ReadAllText(second), "o segundo intacto");
+            T.True(!File.Exists(f), "o caminho ficou livre");
+            File.WriteAllText(f, "tres");
+            using (new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read))
+                T.Throws<IOException>(() => ZipFolders.SetAside(f, false), "em uso: não sai");
+            T.Eq("tres", File.ReadAllText(f), "e continua inteiro");
+        }
     }
 }
