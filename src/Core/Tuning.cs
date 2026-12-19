@@ -5,6 +5,13 @@ namespace B.Explorer.Core
     {
         public const int LargeFile = 16 * 1024 * 1024;
         public const long CloneMinBytes = 1024 * 1024;     // arquivo deste tamanho ou maior tenta a clonagem de blocos (ReFS, Dev Drive) antes da cópia normal
+        // Cópia no servidor (ver ServerCopy): a partir deste tamanho, entre pastas de rede do mesmo servidor. Abaixo disso
+        // os pedidos extras custam mais do que poupam.
+        public const long ServerCopyMinBytes = 1024 * 1024;
+        // Trechos de cada pedido ao servidor. Os limites padrão do SMB são 1 MB por trecho, 256 trechos e 16 MB por
+        // pedido; 16 × 1 MB fica dentro dos três e deixa pausa e cancelamento responderem a cada 16 MB.
+        public const int ServerCopyChunk = 1024 * 1024;
+        public const int ServerCopyChunksPerRequest = 16;
         public const int Block = 1024 * 1024;
         public const int SectorAlign = 4096;   // E/S sem cache: tamanhos e posições múltiplos disto (Block é múltiplo)
         public const int PipelineBlocks = 8;

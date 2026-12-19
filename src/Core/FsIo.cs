@@ -505,9 +505,27 @@ namespace B.Explorer.Core
         // não aceita mais Write; false: nada mudou e a cópia segue gravando normalmente.
         internal bool CloneFrom(FsReader source, long size, PauseGate gate, CancellationToken ct, Action<long> done)
         {
+            return FillFrom(source, size, false, gate, ct, done);
+        }
+
+        // Pede ao servidor de rede que copie a origem inteira no temporário ainda vazio (ver ServerCopy). Mesmo contrato
+        // de CloneFrom. A origem precisa estar aberta sem leitura à frente (handle síncrono).
+        internal bool ServerCopyFrom(FsReader source, long size, PauseGate gate, CancellationToken ct, Action<long> done)
+        {
+            if (source.ReadsAhead) return false;
+            return FillFrom(source, size, true, gate, ct, done);
+        }
+
+        bool FillFrom(FsReader source, long size, bool onServer, PauseGate gate, CancellationToken ct, Action<long> done)
+        {
             if (_closed || _failed || _length != 0 || _padded || _h.IsClosed) return false;
             bool ok;
-            try { ok = BlockClone.Try(source.Handle, source.PathName, _h, _temp, size, gate, ct, done); }
+            try
+            {
+                ok = onServer
+                    ? ServerCopy.Try(source.Handle, source.PathName, _h, _temp, size, gate, ct, done)
+                    : BlockClone.Try(source.Handle, source.PathName, _h, _temp, size, gate, ct, done);
+            }
             catch
             {
                 _failed = true;

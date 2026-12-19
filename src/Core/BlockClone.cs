@@ -102,8 +102,8 @@ namespace B.Explorer.Core
             }
         }
 
-        // O começo e o fim dos dois arquivos são iguais (e o destino tem o tamanho certo).
-        static bool SamplesMatch(string srcPath, string dstPath, long size)
+        // O começo e o fim dos dois arquivos são iguais (e o destino tem o tamanho certo). Também usado por ServerCopy.
+        internal static bool SamplesMatch(string srcPath, string dstPath, long size)
         {
             try
             {
