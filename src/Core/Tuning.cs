@@ -78,7 +78,8 @@ namespace B.Explorer.Core
         public const int QueueBarRowHeight = 78;      // altura da linha: nome, barra e números
         public const int QueueBarHeight = 6;          // espessura da barra (fina e lisa, como a do macOS)
         public const int QueueBarGlow = 0;            // até onde o brilho passa da parte preenchida (0: sem brilho)
-        public const bool QueueBarFlat = true;        // barra de uma cor só, sem degradê, filete de luz nem reflexo correndo
+        // readonly e não const: com const, o desenho em degradê vira código que nunca roda e o compilador avisa (CS0162)
+        public static readonly bool QueueBarFlat = true;   // barra de uma cor só, sem degradê, filete de luz nem reflexo correndo
         public const int QueueBarShineWidth = 120;    // largura do reflexo que corre pela barra
         public const int QueueAnimMs = 33;            // intervalo do relógio do reflexo (uns 30 quadros por segundo)
         public const int QueueShineMs = 1800;         // um ciclo do reflexo: a passada e a pausa até a próxima

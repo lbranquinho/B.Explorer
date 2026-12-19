@@ -1284,13 +1284,17 @@ namespace B.Explorer.Tests
         {
             string a = T.TempDir(), b = T.TempDir();
             string src = Path.Combine(a, "grande.bin"), dst = Path.Combine(b, "grande.bin");
-            File.WriteAllBytes(src, IoBytes(Tuning.LargeFile + 12345, 9));
+            byte[] data = IoBytes(Tuning.LargeFile + 12345, 9);
+            File.WriteAllBytes(src, data);
             FsLocation fs = FsLocation.Instance;
             var cts = new CancellationTokenSource();
             Journal j = TrJournal(fs);
             int calls = 0;
+            long sum = 0;
+            // Clonado (ReFS, Dev Drive), o aviso de bytes vem de uma vez só: cancela nele, antes do nome final.
             TrFails<OperationCanceledException>(() => Transfer.CopyFile(fs, fs.Stat(src), fs, dst, false, true, false,
-                new PauseGate(), cts.Token, n => { if (++calls == 3) cts.Cancel(); }, j), "cancelado no 3º bloco");
+                new PauseGate(), cts.Token, n => { sum += n; if (++calls == 3 || sum >= data.Length) cts.Cancel(); }, j),
+                "cancelado no 3º bloco (ou depois de clonar)");
             T.Eq(0, Directory.GetFileSystemEntries(b).Length, "sem destino nem temporário");
             T.Eq(0, j.Count, "diário vazio");
         }
@@ -1330,14 +1334,18 @@ namespace B.Explorer.Tests
         {
             string a = T.TempDir(), b = T.TempDir();
             string src = Path.Combine(a, "grande.bin"), dst = Path.Combine(b, "grande.bin");
-            File.WriteAllBytes(src, IoBytes(Tuning.LargeFile + 12345, 32));
+            byte[] data = IoBytes(Tuning.LargeFile + 12345, 32);
+            File.WriteAllBytes(src, data);
             FsLocation fs = FsLocation.Instance;
             int live = FsReader.AheadBuffersLive, outstanding = BlockPool.Outstanding;
             var cts = new CancellationTokenSource();
             Journal j = TrJournal(fs);
             int calls = 0;
+            long sum = 0;
+            // Clonado (ReFS, Dev Drive), o aviso de bytes vem de uma vez só: cancela nele, antes do nome final.
             TrFails<OperationCanceledException>(() => Transfer.CopyFile(fs, fs.Stat(src), fs, dst, false, true, false,
-                new PauseGate(), cts.Token, n => { if (++calls == 3) cts.Cancel(); }, j, true), "cancelado no 3º bloco");
+                new PauseGate(), cts.Token, n => { sum += n; if (++calls == 3 || sum >= data.Length) cts.Cancel(); }, j, true),
+                "cancelado no 3º bloco (ou depois de clonar)");
             T.Eq(0, Directory.GetFileSystemEntries(b).Length, "sem destino nem temporário");
             T.Eq(0, j.Count, "diário vazio");
             T.Eq(live, FsReader.AheadBuffersLive, "buffers à frente soltos");
