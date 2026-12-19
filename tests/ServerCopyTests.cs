@@ -54,6 +54,27 @@ namespace B.Explorer.Tests
             T.Throws<ArgumentException>(() => ServerCopy.Request(new byte[10], plan, 0, 1), "chave de tamanho errado");
         }
 
+        // A resposta do servidor só é aceita com todos os trechos e todos os bytes; qualquer coisa a menos é recusa.
+        public static void ServerCopy_Reply_OnlyCompleteIsAccepted()
+        {
+            Func<uint, uint, uint, byte[]> reply = (chunks, last, total) =>
+            {
+                var b = new byte[12];
+                Buffer.BlockCopy(BitConverter.GetBytes(chunks), 0, b, 0, 4);
+                Buffer.BlockCopy(BitConverter.GetBytes(last), 0, b, 4, 4);
+                Buffer.BlockCopy(BitConverter.GetBytes(total), 0, b, 8, 4);
+                return b;
+            };
+            long expected = 16L * 1024 * 1024;
+            T.True(ServerCopy.Accepted(reply(16, 1024 * 1024, (uint)expected), 12, 16, expected), "completo");
+            T.True(!ServerCopy.Accepted(reply(15, 1024 * 1024, (uint)expected), 12, 16, expected), "um trecho a menos");
+            T.True(!ServerCopy.Accepted(reply(16, 1024 * 1024, (uint)expected - 1), 12, 16, expected), "um byte a menos");
+            T.True(!ServerCopy.Accepted(reply(16, 1024 * 1024, (uint)expected), 11, 16, expected), "resposta curta");
+            T.True(!ServerCopy.Accepted(reply(16, 1024 * 1024, (uint)expected), 0, 16, expected), "sem resposta");
+            T.True(!ServerCopy.Accepted(new byte[4], 12, 16, expected), "buffer curto");
+            T.True(!ServerCopy.Accepted(null, 12, 16, expected), "sem buffer");
+        }
+
         // Disco local: o servidor não entra, e a cópia sai igual pelo caminho normal.
         public static void ServerCopy_LocalDisk_NotUsed()
         {
@@ -114,6 +135,34 @@ namespace B.Explorer.Tests
                 T.Eq((long)data.Length, total, "bytes copiados (" + verify + ")");
                 T.Eq((long)data.Length, reported, "progresso (" + verify + ")");
                 T.True(IoSame(data, File.ReadAllBytes(Path.Combine(d, "copia" + verify + ".bin"))), "conteúdo igual (" + verify + ")");
+            }
+            T.Eq(4, FsListAll(d).Count, "sem temporário");
+        }
+
+        // Da rede para o disco local: o servidor aceita dar a chave da origem, mas o destino recusa o pedido. O temporário
+        // volta vazio e a cópia normal grava o arquivo inteiro, igual.
+        public static void ServerCopy_Loopback_ToLocalDisk_FallsBack()
+        {
+            string d = T.TempDir();
+            string net = ServerCopyLoopback(d);
+            if (net == null)
+            {
+                Console.WriteLine("SKIP ServerCopy_Loopback_ToLocalDisk_FallsBack: \\\\localhost\\<unidade>$ inacessivel");
+                return;
+            }
+            FsLocation fs = FsLocation.Instance;
+            foreach (bool verify in new[] { false, true })
+            {
+                byte[] data = IoBytes(Tuning.ServerCopyChunk * 3 + 55, verify ? 21 : 22);
+                string name = "grande" + verify + ".bin";
+                File.WriteAllBytes(Path.Combine(d, name), data);
+                string dst = Path.Combine(d, "copia" + verify + ".bin");
+                int before = ServerCopy.Used;
+                long total = Transfer.CopyFile(fs, fs.Stat(Path.Combine(net, name)), fs, dst, false, verify, false, new PauseGate(),
+                    CancellationToken.None, null, null);
+                T.Eq(before, ServerCopy.Used, "não houve cópia no servidor (" + verify + ")");
+                T.Eq((long)data.Length, total, "bytes (" + verify + ")");
+                T.True(IoSame(data, File.ReadAllBytes(dst)), "conteúdo igual (" + verify + ")");
             }
             T.Eq(4, FsListAll(d).Count, "sem temporário");
         }

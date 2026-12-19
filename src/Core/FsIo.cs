@@ -79,6 +79,10 @@ namespace B.Explorer.Core
 
         internal bool ReadsAhead { get { return _ahead; } }
 
+        // Aberto mesmo com outro programa gravando no arquivo (ver Open). A cópia no servidor não serve nesse caso: o
+        // servidor copiaria o que já chegou nele, sem o que ainda está no cache de quem grava.
+        internal bool OthersWriting { get; private set; }
+
         // Para a clonagem de blocos: o handle aberto e o caminho dele. O tamanho de agora; -1 se não deu para ler.
         internal SafeFileHandle Handle { get { return _h; } }
         internal string PathName { get { return _path; } }
@@ -110,6 +114,7 @@ namespace B.Explorer.Core
             uint flags = FsIo.OpenFlags(unbuffered) | (ahead ? Native.FILE_FLAG_OVERLAPPED : 0);
             uint share = Native.FILE_SHARE_READ | Native.FILE_SHARE_DELETE;
             SafeFileHandle h = Native.CreateFileW(lp, Native.GENERIC_READ, share, IntPtr.Zero, Native.OPEN_EXISTING, flags, IntPtr.Zero);
+            bool sharedWrite = false;
             if (h.IsInvalid)
             {
                 int code = Marshal.GetLastWin32Error();
@@ -119,10 +124,11 @@ namespace B.Explorer.Core
                     // Quem abriu sem compartilhar nada continua barrando, e o erro sobe.
                     h = Native.CreateFileW(lp, Native.GENERIC_READ, share | Native.FILE_SHARE_WRITE, IntPtr.Zero, Native.OPEN_EXISTING, flags, IntPtr.Zero);
                     if (h.IsInvalid) code = Marshal.GetLastWin32Error();
+                    else sharedWrite = true;
                 }
                 if (h.IsInvalid) throw Native.Error(code, path);
             }
-            var r = new FsReader(h, path, unbuffered, ahead);
+            var r = new FsReader(h, path, unbuffered, ahead) { OthersWriting = sharedWrite };
             if (ahead)
             {
                 try { r.StartAhead(); }
@@ -509,10 +515,10 @@ namespace B.Explorer.Core
         }
 
         // Pede ao servidor de rede que copie a origem inteira no temporário ainda vazio (ver ServerCopy). Mesmo contrato
-        // de CloneFrom. A origem precisa estar aberta sem leitura à frente (handle síncrono).
+        // de CloneFrom. A origem precisa estar aberta sem leitura à frente (handle síncrono) e sem ninguém gravando nela.
         internal bool ServerCopyFrom(FsReader source, long size, PauseGate gate, CancellationToken ct, Action<long> done)
         {
-            if (source.ReadsAhead) return false;
+            if (source.ReadsAhead || source.OthersWriting) return false;
             return FillFrom(source, size, true, gate, ct, done);
         }
 

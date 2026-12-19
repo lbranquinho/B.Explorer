@@ -55,6 +55,14 @@ namespace B.Explorer.Core
             return buf;
         }
 
+        // A resposta do servidor a um lote: só vale se ele diz que gravou todos os trechos e todos os bytes pedidos.
+        // Menos que isso é recusa (nada de cópia cortada). returned: quantos bytes de resposta vieram.
+        internal static bool Accepted(byte[] reply, uint returned, int count, long expected)
+        {
+            if (reply == null || reply.Length < ReplySize || returned < ReplySize) return false;
+            return BitConverter.ToUInt32(reply, 0) == (uint)count && BitConverter.ToUInt32(reply, 8) == (ulong)expected;
+        }
+
         static void Put(byte[] buf, int at, byte[] value)
         {
             Buffer.BlockCopy(value, 0, buf, at, value.Length);
@@ -89,9 +97,7 @@ namespace B.Explorer.Core
                     touched = true;   // mesmo recusado, o servidor pode ter gravado parte do lote
                     if (!DeviceIoControl(dst, FSCTL_SRV_COPYCHUNK_WRITE, request, request.Length, reply, ReplySize, out r, IntPtr.Zero))
                         return false;
-                    // O servidor diz quanto gravou; menos que o pedido é recusa (nada de cópia cortada).
-                    if (r < ReplySize || BitConverter.ToUInt32(reply, 0) != (uint)count || BitConverter.ToUInt32(reply, 8) != (uint)expected)
-                        return false;
+                    if (!Accepted(reply, r, count, expected)) return false;
                     if (done != null) done(expected);
                 }
                 if (!BlockClone.SamplesMatch(srcPath, dstPath, size)) return false;
