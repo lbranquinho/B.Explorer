@@ -208,8 +208,12 @@ namespace B.Explorer.Core
             bool moved = false;
             if (useBin)
             {
-                string token = RecycleBin.Send(new List<string> { path })[0];
-                if (token != RecycleBin.NotDeleted) { where = token; moved = true; }
+                try
+                {
+                    string token = RecycleBin.Send(new List<string> { path })[0];
+                    if (token != RecycleBin.NotDeleted) { where = token; moved = true; }
+                }
+                catch (Exception ex) { Log.Error("ZIP", ex); }   // a Lixeira não aceitou: fica ao lado, logo abaixo
             }
             if (!moved)
             {
@@ -222,7 +226,7 @@ namespace B.Explorer.Core
                 }
                 File.Move(path, where);   // em uso: lança, e a cópia antiga continua onde estava
             }
-            Log.Info("ZIP", "cópia extraída antes guardada em " + (where ?? "(apagada pelo Windows, com confirmação)") + ": " + path);
+            Log.Info("ZIP", "cópia extraída antes guardada em " + (where ?? "(fora do disco; o Windows pediu confirmação ou a Lixeira não devolveu o item)") + ": " + path);
             Action<string> done = SetAsideDone;
             if (done != null) done(where);
             return where;

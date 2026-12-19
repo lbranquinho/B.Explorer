@@ -100,6 +100,12 @@ namespace B.Explorer.Tests
             string zip = MakeBrowseZip(out root);
             string item = zip + @"\leia.txt";
             string copy = ZipFolders.ExtractForOpen(item, CancellationToken.None);
+            if (!RecycleBin.Supported(copy))
+            {
+                Console.WriteLine("SKIP ZipFolder_ExtractForOpen_EditedCopyGoesToBin: a pasta temporária não tem Lixeira");
+                File.Delete(copy);
+                return;
+            }
             File.WriteAllText(copy, "editado pela pessoa");
             string where = null;
             int calls = 0;
@@ -145,6 +151,14 @@ namespace B.Explorer.Tests
             using (new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read))
                 T.Throws<IOException>(() => ZipFolders.SetAside(f, false), "em uso: não sai");
             T.Eq("tres", File.ReadAllText(f), "e continua inteiro");
+            if (RecycleBin.Supported(f))
+            {
+                // com Lixeira: em uso, a Lixeira recusa e o nome ao lado também; lança e nada sai
+                using (new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    T.Throws<IOException>(() => ZipFolders.SetAside(f, true), "em uso, com Lixeira: não sai");
+                T.Eq("tres", File.ReadAllText(f), "continua inteiro depois da Lixeira recusar");
+                RecycleCleanup(d);
+            }
         }
     }
 }
