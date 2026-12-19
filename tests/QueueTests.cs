@@ -348,6 +348,8 @@ namespace B.Explorer.Tests
                 a = q.Enqueue(QuCopy(m, @"X:\a", @"C:\dst"));
                 b = q.Enqueue(QuCopy(m, @"X:\b", @"C:\dst"));
                 QuUntil(() => QuState(a) == JobState.Running, "o primeiro começou");
+                // Running chega antes da primeira gravação: cancelado antes dela, Run() volta logo e solta a vaga.
+                QuUntil(() => m.HeldWrites == 1, "o primeiro está preso na gravação");
                 a.Cancel();
                 T.Eq(JobState.Cancelled, QuState(a), "cancelado");
                 // Cancelled é anunciado antes de Run() voltar; a vaga só sai com a volta de Run(), presa aqui pela gravação.

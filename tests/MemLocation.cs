@@ -57,6 +57,9 @@ namespace B.Explorer.Tests
         public ManualResetEventSlim DeviceKeyGate;
         int _deviceKeyCalls;
         public int DeviceKeyCalls { get { return Volatile.Read(ref _deviceKeyCalls); } }
+        // Gravações paradas no WriteGate agora: quem precisa de um trabalho preso de verdade na gravação espera por isto.
+        int _heldWrites;
+        public int HeldWrites { get { return Volatile.Read(ref _heldWrites); } }
 
         public int WriteCount { get { lock (_lock) return _writeCount; } }
         public int MaxConcurrentWrites { get { lock (_lock) return _maxWriters; } }
@@ -620,7 +623,12 @@ namespace B.Explorer.Tests
             public void Write(Block b)
             {
                 ManualResetEventSlim gate = _m.WriteGate;
-                if (gate != null) gate.Wait();
+                if (gate != null)
+                {
+                    Interlocked.Increment(ref _m._heldWrites);
+                    try { gate.Wait(); }
+                    finally { Interlocked.Decrement(ref _m._heldWrites); }
+                }
                 if (_m.WriteDelayMs > 0) Thread.Sleep(_m.WriteDelayMs);
                 lock (_m._lock)
                 {
