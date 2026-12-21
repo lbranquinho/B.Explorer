@@ -95,10 +95,11 @@ namespace B.Explorer.Core
         // voltar), em vez de uma janela que nunca fecha.
         public static bool GiveUpChecking(int failuresInARow) { return failuresInARow >= Tuning.CloseCheckFailuresMax; }
 
-        // Terminado e parado com algo para o dono decidir: sair descarta isso, sem apagar nada.
+        // Terminado e parado com algo para o dono decidir ou ver: sair descarta isso, sem apagar nada. Arquivos que o
+        // aparelho não entregou contam: a lista deles (que pode ser repetida) sumiria com a sessão.
         public static bool IsUndecided(JobProgress p)
         {
-            return p != null && p.State == JobState.Finished && (p.Conflicts > 0 || p.Errors > 0);
+            return p != null && p.State == JobState.Finished && (p.Conflicts > 0 || p.Errors > 0 || p.NotDelivered > 0);
         }
 
         public static RunningOp UndoOp(string title) { return new RunningOp { Kind = OpKind.Undo, Title = title ?? "" }; }

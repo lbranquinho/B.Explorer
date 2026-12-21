@@ -636,7 +636,7 @@ namespace B.Explorer.Core
             {
                 if (t == null) throw new FileNotFoundException("O arquivo não existe no aparelho. (" + path + ")", path);
                 if (t.Item.IsDir) throw new IOException("É uma pasta. (" + path + ")");
-                if (WasUndelivered(path)) throw new IOException(DeviceRules.TextNotDelivered, DeviceRules.HrNoData);
+                if (WasUndelivered(path)) throw new DeviceNotDeliveredException(DeviceRules.NotDelivered(path));
                 // A vez fica com o leitor até ele fechar: nenhum outro pedido entra no meio do arquivo.
                 Turn turn = TurnOf(t.Device.Id);
                 turn.Enter(CancellationToken.None);
@@ -683,7 +683,7 @@ namespace B.Explorer.Core
                 string op = "ler (vieram " + _total + " de " + _expected + " bytes)";
                 if (_total == 0)
                 {
-                    var none = new IOException(DeviceRules.TextNotDelivered, DeviceRules.HrNoData);
+                    var none = new DeviceNotDeliveredException(DeviceRules.NotDelivered(_path));
                     _owner.Say(op, _path, none);
                     _owner.Undelivered(_device, _path, _stream);
                     throw none;

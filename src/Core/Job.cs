@@ -41,6 +41,9 @@ namespace B.Explorer.Core
         public Item Source;   // null: erro interno da passada, não de um item
         public string DestPath, Message;
         public bool AccessDenied;
+        // O aparelho anunciou o arquivo e não mandou o conteúdo (DeviceNotDeliveredException): fica na lista e pode ser
+        // repetido, mas é aviso, fora da conta dos erros (JobProgress.NotDelivered).
+        public bool NotDelivered;
 
         // O que RetryErrors recoloca.
         internal ErrorRetry Retry;
@@ -62,6 +65,7 @@ namespace B.Explorer.Core
         public double SpeedNow, SpeedAvg, EtaSeconds;
         public string CurrentName, Warning;
         public int Identical, Conflicts, Errors, SkippedLinks;
+        public int NotDelivered;        // arquivos que o aparelho anunciou e não entregou: aviso, fora de Errors
         public long Copied;             // arquivos de fato transferidos
         public double ElapsedSeconds;   // tempo rodando, sem contar pausas
         public long Purged;             // excluir de vez: itens de fato apagados, os de dentro das pastas também
@@ -371,7 +375,9 @@ namespace B.Explorer.Core
                 p.State = _state;
                 p.Warning = _waiting ? (_waitWhy ?? TextDeviceGone) : _warning;
                 p.Conflicts = _conflicts.Count;
-                p.Errors = _errors.Count;
+                foreach (ItemError err in _errors)
+                    if (err.NotDelivered) p.NotDelivered++;
+                    else p.Errors++;
                 p.Stopping = _state == JobState.Cancelled && _inPass;
                 runMs = _runMs;
                 if (_state == JobState.Running)
@@ -1264,6 +1270,10 @@ namespace B.Explorer.Core
                 scanner.Start();
                 ScanEntry e;
                 ScanRoot current = null;   // as entradas chegam raiz por raiz: a anterior já foi percorrida até o fim
+                // Edições de foto do iPhone (IMG_E....) ficam para o fim: algumas ele anuncia e não entrega, e cada uma
+                // dessas custa o tempo de ele voltar a responder em ordem. Assim todo o resto chega antes. Elas contam
+                // como recebidas (_flight, RootTook): a raiz só fica tratada depois delas.
+                var later = new List<ScanEntry>();
                 while (scanner.TryTake(out e))
                 {
                     lock (_flight)
@@ -1277,6 +1287,11 @@ namespace B.Explorer.Core
                         current = e.Root;
                     }
                     RootTook(e.Root);
+                    if (Later(e))
+                    {
+                        later.Add(e);
+                        continue;
+                    }
                     Checkpoint();
                     if (!Handle(e))
                     {
@@ -1286,6 +1301,15 @@ namespace B.Explorer.Core
                 }
                 if (scanner.Failure != null) ExceptionDispatchInfo.Capture(scanner.Failure).Throw();
                 _ct.ThrowIfCancellationRequested();   // a fila também acaba quando a passada é cancelada
+                foreach (ScanEntry last in later)
+                {
+                    Checkpoint();
+                    if (!Handle(last))
+                    {
+                        Landed(last);
+                        RootDealt(last.Root);
+                    }
+                }
                 if (current != null) RootScanned(current);
                 if (move && _spec.Pairs == null)
                 {
@@ -1315,6 +1339,13 @@ namespace B.Explorer.Core
                     _slots = null;
                 }
             }
+        }
+
+        // Fica para o fim da passada: um arquivo de edição de foto do iPhone numa cópia (ver CopyPass).
+        bool Later(ScanEntry e)
+        {
+            return _spec.Kind == JobKind.Copy && e.Error == null && e.Source != null && !e.Source.IsDir
+                && DevicePath.Is(e.Source.Path) && DeviceRules.IsPhotoEdit(e.Source.Name);
         }
 
         // Uma raiz conta como tratada quando foi percorrida até o fim e todas as entradas dela foram tratadas. Cancelada ou
@@ -2449,7 +2480,9 @@ namespace B.Explorer.Core
                 if (IsDiskFull(x)) full = true;
             // A mensagem vai como veio (a cópia pode ter posto nela que o arquivo antigo ficou na Lixeira), menos a de
             // disco cheio, que ganha o texto do programa.
-            Fail(e, IsDiskFull(ex) ? TextDiskFull : ex.Message, IsAccessDenied(ex));
+            e.Failed = true;
+            AddError(e.Source, e.DestPath, IsDiskFull(ex) ? TextDiskFull : ex.Message, IsAccessDenied(ex), TopOf(e.Root),
+                e.Parent == null && e.Root.FileOnly, ErrorRetry.Root, null, IsNotDelivered(ex));
             if (!full) return;
             bool first;
             lock (_sync)
@@ -2468,13 +2501,14 @@ namespace B.Explorer.Core
         }
 
         // top, fileOnly, retry e copy dizem o que RetryErrors recoloca (ver ItemError). Excluir não usa top.
+        // notDelivered: o aparelho não entregou o arquivo (ver ItemError.NotDelivered).
         void AddError(Item source, string destPath, string message, bool accessDenied, string top = null, bool fileOnly = false,
-                      ErrorRetry retry = ErrorRetry.Root, JournalEntry copy = null)
+                      ErrorRetry retry = ErrorRetry.Root, JournalEntry copy = null, bool notDelivered = false)
         {
             var err = new ItemError
             {
                 Source = source, DestPath = destPath, Message = message, AccessDenied = accessDenied && _elevatable,
-                Retry = retry, FileOnly = fileOnly, Top = top, Copy = copy
+                Retry = retry, FileOnly = fileOnly, Top = top, Copy = copy, NotDelivered = notDelivered
             };
             lock (_sync)
             {
@@ -2486,6 +2520,14 @@ namespace B.Explorer.Core
         static bool IsDiskFull(Exception ex)
         {
             return ex.HResult == DiskFull || ex.HResult == HandleDiskFull;
+        }
+
+        // O aparelho não entregou o arquivo, em qualquer nível.
+        static bool IsNotDelivered(Exception ex)
+        {
+            for (Exception x = ex; x != null; x = x.InnerException)
+                if (x is DeviceNotDeliveredException) return true;
+            return false;
         }
 
         // A cópia às vezes embrulha a falha original em outra: vale o que estiver em qualquer nível.

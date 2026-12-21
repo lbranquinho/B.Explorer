@@ -28,6 +28,7 @@ namespace B.Explorer.Core
                     "atalhos pulados " + Format.Count(p.SkippedLinks),
                     Format.Speed(p.SpeedAvg),
                     Format.Eta(p.ElapsedSeconds).TrimStart('~')));
+                if (p.NotDelivered > 0) Write(Join(j.Title, "não entregues pelo aparelho " + Format.Count(p.NotDelivered) + " (contados fora dos erros)"));
                 foreach (string temp in p.TempsLeft) Write(Join(j.Title, "temporário que não pôde ser apagado: " + temp));
                 Errors(j);
             }
