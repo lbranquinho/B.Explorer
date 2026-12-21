@@ -58,6 +58,7 @@ namespace B.Explorer.Tests
         public readonly HashSet<string> Phantom = new HashSet<string>();
         public int SettleNeedMs = 300;
         public int PhantomOpens;
+        public readonly List<string> OpenOrder = new List<string>();   // o nome de cada arquivo aberto, na ordem
         int _failsLeft, _lastOpenTick;
         bool _lagging;
 
@@ -182,6 +183,7 @@ namespace B.Explorer.Tests
             Free();
             Obj o = Find(objectId);
             if (o == null || o.IsDir) throw new FileNotFoundException("objeto inexistente: " + objectId);
+            lock (_sync) OpenOrder.Add(o.Name);
             if (Interlocked.Increment(ref Opens) == 1)
                 lock (_sync) FoldersListedAtFirstOpen = _listed.Count;
             lock (_sync)

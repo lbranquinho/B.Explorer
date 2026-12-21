@@ -191,6 +191,9 @@ namespace B.Explorer.Tests
             T.Eq("Concluído com 1 conflito", QueueRules.PendingHead(1, 0), "só conflito");
             T.Eq("Concluído com 2 erros", QueueRules.PendingHead(0, 2), "só erros");
             T.Eq("Concluído com 1.200 conflitos e 2 erros", QueueRules.PendingHead(1200, 2), "milhar");
+            T.Eq("Concluído com 2 erros", QueueRules.PendingHead(0, 2, 0), "sem não entregues: o mesmo texto");
+            T.Eq("Concluído; o aparelho não entregou 18 arquivos", QueueRules.PendingHead(0, 0, 18), "só não entregues");
+            T.Eq("Concluído com 1 erro; o aparelho não entregou 1 arquivo", QueueRules.PendingHead(0, 1, 1), "erro e não entregue");
         }
 
         public static void QRow_Cancelled_Compact()

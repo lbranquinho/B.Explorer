@@ -164,6 +164,7 @@ namespace B.Explorer.Core
             lines.Add(Pair("Iguais (já estavam no destino)", Format.Count(p.Identical)));
             lines.Add(Pair("Conflitos", Format.Count(p.Conflicts)));
             lines.Add(Pair("Erros", Format.Count(p.Errors)));
+            if (p.NotDelivered > 0) lines.Add(Pair("Não entregues pelo aparelho (veja Erros)", Format.Count(p.NotDelivered)));
             lines.Add(Pair("Atalhos de sistema pulados", Format.Count(p.SkippedLinks)));
             bool speed = p.SpeedAvg > 0 && !double.IsInfinity(p.SpeedAvg) && !double.IsNaN(p.SpeedAvg);
             lines.Add(Pair("Velocidade média", speed ? Format.Speed(p.SpeedAvg) : "—"));

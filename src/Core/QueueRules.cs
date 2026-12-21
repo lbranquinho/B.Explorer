@@ -45,7 +45,7 @@ namespace B.Explorer.Core
         {
             var r = new QueueRow { State = p.State, Title = title ?? "", Progress = -1, Info = "" };
             bool ended = p.State == JobState.Finished || p.State == JobState.Cancelled;
-            r.Pending = ended && (p.Conflicts > 0 || p.Errors > 0);
+            r.Pending = ended && (p.Conflicts > 0 || p.Errors > 0 || p.NotDelivered > 0);
             if (p.Stopping)
             {
                 // cancelado, mas a passada ainda está terminando (apagando o temporário): não parece terminado
@@ -61,12 +61,12 @@ namespace B.Explorer.Core
                     // interrompido: velocidade e tempo não dizem nada; só o que ficou feito e o que ficou pendente
                     r.Compact = true;
                     var parts = new List<string> { kind == JobKind.Delete && p.Purged > 0 ? PurgedText(p.Purged, p.Incomplete) : DoneText(kind, verb, p) };
-                    AddCounters(parts, p.Identical, p.Conflicts, p.Errors);
+                    AddCounters(parts, p.Identical, p.Conflicts, p.Errors, p.NotDelivered);
                     r.Head = "Cancelado: " + string.Join(Sep, parts);
                 }
                 else if (r.Pending)
                 {
-                    r.Head = PendingHead(p.Conflicts, p.Errors);
+                    r.Head = PendingHead(p.Conflicts, p.Errors, p.NotDelivered);
                     r.Info = Summary(kind, verb, p);
                     // excluir de vez que falhou no meio de uma pasta: o que já saiu de vez e qual ficou incompleta
                     if (kind == JobKind.Delete && p.Incomplete != null) r.Info = PurgedText(p.Purged, p.Incomplete) + Sep + r.Info;
@@ -132,11 +132,11 @@ namespace B.Explorer.Core
                     r.Buttons = RowButtons.Pause | RowButtons.Cancel;
                     break;
             }
-            AddCounters(info, p.Identical, p.Conflicts, p.Errors);
+            AddCounters(info, p.Identical, p.Conflicts, p.Errors, p.NotDelivered);
             r.Info = string.Join(Sep, info);
             if (p.State == JobState.Running)
             {
-                AddCounters(rest, p.Identical, p.Conflicts, p.Errors);
+                AddCounters(rest, p.Identical, p.Conflicts, p.Errors, p.NotDelivered);
                 r.Rest = string.Join(Sep, rest);
             }
             else r.Rest = r.Info;
@@ -167,11 +167,12 @@ namespace B.Explorer.Core
             return s;
         }
 
-        static void AddCounters(List<string> parts, int identical, int conflicts, int errors)
+        static void AddCounters(List<string> parts, int identical, int conflicts, int errors, int notDelivered)
         {
             if (identical > 0) parts.Add("iguais: " + Format.Count(identical));
             if (conflicts > 0) parts.Add("conflitos: " + Format.Count(conflicts));
             if (errors > 0) parts.Add("erros: " + Format.Count(errors));
+            if (notDelivered > 0) parts.Add("não entregues pelo aparelho: " + Format.Count(notDelivered));
         }
 
         // "1.900 copiados · iguais: 120 · 34 MB/s · 4 min".
@@ -236,11 +237,20 @@ namespace B.Explorer.Core
             return "Concluído com " + string.Join(" e ", parts);
         }
 
+        // Com arquivos que o aparelho não entregou, que não são erro da cópia: "Concluído; o aparelho não entregou 18
+        // arquivos" ou "Concluído com 1 erro; o aparelho não entregou 18 arquivos".
+        public static string PendingHead(int conflicts, int errors, int notDelivered)
+        {
+            string head = conflicts > 0 || errors > 0 ? PendingHead(conflicts, errors) : "Concluído";
+            if (notDelivered <= 0) return head;
+            return head + "; o aparelho não entregou " + Format.Count(notDelivered) + (notDelivered == 1 ? " arquivo" : " arquivos");
+        }
+
         // Terminado sem nada a decidir nem a avisar: sai com "Limpar concluídos" e conta para o limite das compactas.
         public static bool Clearable(JobProgress p)
         {
             return (p.State == JobState.Finished || p.State == JobState.Cancelled) && p.Conflicts == 0 && p.Errors == 0
-                && !p.Stopping && p.TempsLeft.Count == 0;   // ainda terminando, ou com um temporário a avisar: fica
+                && p.NotDelivered == 0 && !p.Stopping && p.TempsLeft.Count == 0;   // ainda terminando, ou com um temporário a avisar: fica
         }
 
         // cleanEnds[i]: a ordem do fim da linha i (maior = mais recente), ou -1 se ela não é uma terminada limpa. Devolve

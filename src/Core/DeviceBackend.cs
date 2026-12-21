@@ -21,6 +21,13 @@ namespace B.Explorer.Core
     }
 
     // O aparelho saiu (cabo tirado, tela bloqueada no meio): nada do que estava aberto nele vale mais.
+    // O aparelho anunciou o arquivo e não mandou o conteúdo. Não é falha da cópia: só o aparelho resolve, e o trabalho
+    // mostra isso como aviso, fora da conta dos erros (ItemError.NotDelivered).
+    public sealed class DeviceNotDeliveredException : IOException
+    {
+        public DeviceNotDeliveredException(string message) : base(message, DeviceRules.HrNoData) { }
+    }
+
     public sealed class DeviceGoneException : IOException
     {
         public DeviceGoneException() : base(DeviceRules.TextGone) { }
@@ -170,9 +177,14 @@ namespace B.Explorer.Core
         public static string NotDelivered(string path)
         {
             string name = PathUtil.Name(DevicePath.Clean(path ?? "")) ?? "";
-            System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(name, @"^IMG_E(\d+)(\.[^.]+)$",
+            return IsPhotoEdit(name) ? string.Format(TextEditNotDelivered, name.Substring(0, 4) + name.Substring(5)) : TextNotDelivered;
+        }
+
+        // O nome da versão editada de uma foto do iPhone: IMG_E1427.JPG, ao lado da original IMG_1427.JPG.
+        public static bool IsPhotoEdit(string name)
+        {
+            return name != null && System.Text.RegularExpressions.Regex.IsMatch(name, @"^IMG_E\d+\.[^.]+$",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-            return m.Success ? string.Format(TextEditNotDelivered, name.Substring(0, 4) + name.Substring(5)) : TextNotDelivered;
         }
 
         // Copiar ou mover entre dois lugares. null: pode seguir.

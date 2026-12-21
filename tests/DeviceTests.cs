@@ -696,6 +696,52 @@ namespace B.Explorer.Tests
             T.Eq(2, job.Snapshot().Copied, "os outros copiados");
         }
 
+        // Numa cópia do aparelho, as edições de foto do iPhone (IMG_E....) ficam para o fim: todo o resto chega antes de
+        // qualquer uma delas ser pedida. A que não vem fica na lista, com o texto dela, mas como aviso: fora da conta
+        // dos erros, e a linha da fila diz quantas o aparelho não entregou.
+        public static void Device_Copy_PhotoEdits_GoLastAndCountApart()
+        {
+            FakeDevice fake;
+            string storage;
+            DeviceLocation loc = DevNew(out fake, out storage);
+            loc.SettleMs = 300;
+            string dir = fake.AddDir(storage, "fotos");
+            var data = new Dictionary<string, byte[]>();
+            string[] names = { "IMG_0001.JPG", "IMG_E0001.JPG", "IMG_E0002.JPG", "IMG_0002.JPG", "z.jpg" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                byte[] bytes = IoBytes(3000 + 500 * i, i + 1);
+                string id = fake.AddFile("id-" + i, dir, names[i], bytes, DevDate);
+                if (names[i] == "IMG_E0001.JPG") fake.Phantom.Add(id);
+                else data[names[i]] = bytes;
+            }
+            string dest = T.TempDir();
+            Job job = DevCopy(loc, FsLocation.Instance, dest, ConflictPolicy.AskAtEnd, DevStore + @"\fotos");
+            JobProgress p = job.Snapshot();
+
+            List<string> order;
+            lock (fake.OpenOrder) order = new List<string>(fake.OpenOrder);
+            int firstEdit = Math.Min(order.IndexOf("IMG_E0001.JPG"), order.IndexOf("IMG_E0002.JPG"));
+            T.True(firstEdit >= 0, "as duas edições foram pedidas: " + string.Join(",", order));
+            foreach (string plain in new[] { "IMG_0001.JPG", "IMG_0002.JPG", "z.jpg" })
+                T.True(order.IndexOf(plain) >= 0 && order.IndexOf(plain) < firstEdit, plain + " antes das edições: " + string.Join(",", order));
+
+            T.Eq(4, p.Copied, "os outros quatro copiados, inclusive a edição que veio");
+            foreach (KeyValuePair<string, byte[]> kv in data)
+                T.True(IoSame(kv.Value, File.ReadAllBytes(Path.Combine(dest, "fotos", kv.Key))), "conteúdo de " + kv.Key);
+            T.True(!File.Exists(Path.Combine(dest, "fotos", "IMG_E0001.JPG")), "nada da que não veio");
+            T.Eq(0, p.Errors, "não conta como erro");
+            T.Eq(1, p.NotDelivered, "conta como não entregue");
+            T.Eq(1, job.PendingErrors.Count, "fica na lista");
+            T.True(job.PendingErrors[0].NotDelivered, "marcada como não entregue");
+            T.Eq(string.Format(DeviceRules.TextEditNotDelivered, "IMG_0001.JPG"), job.PendingErrors[0].Message, "com o texto da edição");
+            QueueRow row = QueueRules.Row(JobKind.Copy, "fotos", p, null, true, true);
+            T.Eq("Concluído; o aparelho não entregou 1 arquivo", row.Head, "a fila diz o que faltou");
+            T.True(row.Pending && !QueueRules.Clearable(p), "e a linha fica até ser vista");
+            T.Eq(0, fake.OpenStreams, "fluxos fechados");
+            T.Eq(0, fake.Collisions, "nenhum pedido com um arquivo aberto");
+        }
+
         // A edição de uma foto do iPhone (IMG_E....) que não vem diz que é a edição, qual é a original e como trazê-la;
         // qualquer outro arquivo fica com o texto geral.
         public static void Device_NotDelivered_TextNamesTheOriginalOfAnEdit()
@@ -708,6 +754,8 @@ namespace B.Explorer.Tests
             T.Eq(DeviceRules.TextNotDelivered, DeviceRules.NotDelivered(DevStore + @"\IMG_EDIT.JPG"), "sem número não é edição");
             T.Eq(DeviceRules.TextNotDelivered, DeviceRules.NotDelivered(DevStore + @"\x.jpg"), "outro arquivo");
             T.Eq(DeviceRules.TextNotDelivered, DeviceRules.NotDelivered(null), "sem caminho");
+            T.True(DeviceRules.IsPhotoEdit("IMG_E1427.JPG") && DeviceRules.IsPhotoEdit("img_e1.mov"), "IsPhotoEdit: edições");
+            T.True(!DeviceRules.IsPhotoEdit("IMG_1427.JPG") && !DeviceRules.IsPhotoEdit("IMG_E1427") && !DeviceRules.IsPhotoEdit(null), "IsPhotoEdit: o resto");
         }
 
         // Um item que o aparelho não deixa consultar (no iPhone, um objeto que ficou marcado com erro no driver do
