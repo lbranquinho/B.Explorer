@@ -167,9 +167,9 @@ namespace B.Explorer.Core
         public const string TextPickDevice = "Escolha um aparelho e uma pasta dele.";
         public const string TextBadPath = "Este caminho de aparelho não é válido.";
         public const string TextBusy = "O aparelho está ocupado com outra transferência (outro programa pode estar copiando dele). Tente de novo quando ela terminar.";
-        public const string TextNotDelivered = "O aparelho anunciou este arquivo e não mandou o conteúdo (ele também não o entrega ao Explorer do Windows). Ele pode não estar inteiro no aparelho, como uma foto que está só no iCloud. Traga-o por outro caminho, como o iCloud ou um pen drive ligado ao aparelho.";
-        // A edição de uma foto do iPhone (IMG_E1427.JPG) que ele não entrega pelo cabo; {0} é o nome da original.
-        public const string TextEditNotDelivered = "O iPhone não entrega esta versão editada pelo cabo (nem ao Explorer do Windows); repetir não adianta. A foto original, {0}, é outro arquivo e é copiada normalmente. Para trazer a edição: no iPhone, selecione a foto, toque em Compartilhar e use \"Salvar em Arquivos\" (num pen drive ligado ao iPhone) ou o iCloud.";
+        public const string TextNotDelivered = "O aparelho anunciou este arquivo e não mandou o conteúdo (o Explorer do Windows também não o recebe). Ele pode não estar inteiro no aparelho, como uma foto que está só no iCloud. Traga-o por outro caminho, como o iCloud ou um pen drive ligado ao aparelho.";
+        // A edição de uma foto do iPhone (IMG_E1427.JPG) que ele anuncia e não entrega; {0} é o nome da original.
+        public const string TextEditNotDelivered = "O iPhone anunciou esta versão editada e não mandou o conteúdo (o Explorer do Windows também não a recebe); repetir não adianta. A foto original, {0}, é outro arquivo e é copiada normalmente. Para trazer a edição: no iPhone, selecione a foto, toque em Compartilhar e use \"Salvar em Arquivos\" (num pen drive ligado ao iPhone) ou o iCloud.";
         public const string TextOutOfStep = "O aparelho entregou outra coisa no lugar deste arquivo (as respostas dele saíram de ordem). Nada foi gravado; tente de novo em alguns segundos.";
         public const string TextEmptyDevice = "O aparelho não mostrou nada. Desbloqueie a tela e, no iPhone, toque em \"Confiar\" (ou \"Permitir\"); depois recarregue com Ctrl+R.";
 

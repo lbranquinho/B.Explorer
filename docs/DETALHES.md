@@ -275,7 +275,7 @@ caminho. Ao terminar, cada trabalho grava também os erros dos itens, uma linha 
 Se outro programa estiver copiando do mesmo aparelho, o B.Explorer espera alguns segundos pela vez.
 
 Fotos editadas no iPhone aparecem como um segundo arquivo, `IMG_E1427.JPG` ao lado do original `IMG_1427.JPG`.
-Algumas dessas edições o iPhone anuncia com tamanho e não entrega pelo cabo: vêm com 0 byte, também no Explorer do
+Algumas dessas edições o iPhone anuncia com tamanho e não entrega: vêm com 0 byte, também no Explorer do
 Windows, e abrir a foto no iPhone antes não resolve (visto com iOS 27.3, sempre nos mesmos arquivos). Não é cabo nem
 driver. A cópia segue com o resto; o original é copiado normalmente, e o erro da edição diz isso e como trazê-la
 (Compartilhar > "Salvar em Arquivos" num pen drive ligado ao iPhone, ou o iCloud). Cada uma custa uns 20 s, o tempo
