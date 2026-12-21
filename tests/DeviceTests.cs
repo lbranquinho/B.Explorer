@@ -692,8 +692,22 @@ namespace B.Explorer.Tests
             JobFinish(r);
             T.True(seen != null, "a espera diz qual arquivo não veio: " + job.Snapshot().Warning);
             T.True(seen.Contains("se acertar") && System.Text.RegularExpressions.Regex.IsMatch(seen, @"\(\d+ s\)"), "e quanto falta: " + seen);
-            T.Eq(DeviceRules.TextNotDelivered, DevErrors(job), "o erro é só dele");
+            T.Eq(string.Format(DeviceRules.TextEditNotDelivered, "IMG_1453.JPG"), DevErrors(job), "o erro é só dele, com o texto da edição do iPhone");
             T.Eq(2, job.Snapshot().Copied, "os outros copiados");
+        }
+
+        // A edição de uma foto do iPhone (IMG_E....) que não vem diz que é a edição, qual é a original e como trazê-la;
+        // qualquer outro arquivo fica com o texto geral.
+        public static void Device_NotDelivered_TextNamesTheOriginalOfAnEdit()
+        {
+            string edit = DeviceRules.NotDelivered(DevStore + @"\DCIM\202512_a\IMG_E1427.JPG");
+            T.Eq(string.Format(DeviceRules.TextEditNotDelivered, "IMG_1427.JPG"), edit, "edição de foto");
+            T.True(edit.Contains("IMG_1427.JPG") && !edit.Contains("{0}"), "cita a original: " + edit);
+            T.Eq(string.Format(DeviceRules.TextEditNotDelivered, "img_0665.heic"), DeviceRules.NotDelivered(DevStore + @"\img_e0665.heic"), "minúsculas e HEIC");
+            T.Eq(DeviceRules.TextNotDelivered, DeviceRules.NotDelivered(DevStore + @"\IMG_1427.JPG"), "a original não é edição");
+            T.Eq(DeviceRules.TextNotDelivered, DeviceRules.NotDelivered(DevStore + @"\IMG_EDIT.JPG"), "sem número não é edição");
+            T.Eq(DeviceRules.TextNotDelivered, DeviceRules.NotDelivered(DevStore + @"\x.jpg"), "outro arquivo");
+            T.Eq(DeviceRules.TextNotDelivered, DeviceRules.NotDelivered(null), "sem caminho");
         }
 
         // Um item que o aparelho não deixa consultar (no iPhone, um objeto que ficou marcado com erro no driver do
