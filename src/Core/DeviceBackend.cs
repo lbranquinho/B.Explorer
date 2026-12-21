@@ -20,7 +20,6 @@ namespace B.Explorer.Core
         public DateTime ModifiedUtc, CreatedUtc;
     }
 
-    // O aparelho saiu (cabo tirado, tela bloqueada no meio): nada do que estava aberto nele vale mais.
     // O aparelho anunciou o arquivo e não mandou o conteúdo. Não é falha da cópia: só o aparelho resolve, e o trabalho
     // mostra isso como aviso, fora da conta dos erros (ItemError.NotDelivered).
     public sealed class DeviceNotDeliveredException : IOException
@@ -28,6 +27,7 @@ namespace B.Explorer.Core
         public DeviceNotDeliveredException(string message) : base(message, DeviceRules.HrNoData) { }
     }
 
+    // O aparelho saiu (cabo tirado, tela bloqueada no meio): nada do que estava aberto nele vale mais.
     public sealed class DeviceGoneException : IOException
     {
         public DeviceGoneException() : base(DeviceRules.TextGone) { }
