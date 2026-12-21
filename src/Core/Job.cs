@@ -2480,8 +2480,9 @@ namespace B.Explorer.Core
                 if (IsDiskFull(x)) full = true;
             // A mensagem vai como veio (a cópia pode ter posto nela que o arquivo antigo ficou na Lixeira), menos a de
             // disco cheio, que ganha o texto do programa.
-            ItemError err = Fail(e, IsDiskFull(ex) ? TextDiskFull : ex.Message, IsAccessDenied(ex));
-            if (IsNotDelivered(ex)) lock (_sync) err.NotDelivered = true;
+            e.Failed = true;
+            AddError(e.Source, e.DestPath, IsDiskFull(ex) ? TextDiskFull : ex.Message, IsAccessDenied(ex), TopOf(e.Root),
+                e.Parent == null && e.Root.FileOnly, ErrorRetry.Root, null, IsNotDelivered(ex));
             if (!full) return;
             bool first;
             lock (_sync)
@@ -2493,27 +2494,27 @@ namespace B.Explorer.Core
         }
 
         // Numa pasta, o erro cobre tudo o que está abaixo dela.
-        ItemError Fail(ScanEntry e, string message, bool accessDenied)
+        void Fail(ScanEntry e, string message, bool accessDenied)
         {
             e.Failed = true;
-            return AddError(e.Source, e.DestPath, message, accessDenied, TopOf(e.Root), e.Parent == null && e.Root.FileOnly);
+            AddError(e.Source, e.DestPath, message, accessDenied, TopOf(e.Root), e.Parent == null && e.Root.FileOnly);
         }
 
         // top, fileOnly, retry e copy dizem o que RetryErrors recoloca (ver ItemError). Excluir não usa top.
-        ItemError AddError(Item source, string destPath, string message, bool accessDenied, string top = null, bool fileOnly = false,
-                      ErrorRetry retry = ErrorRetry.Root, JournalEntry copy = null)
+        // notDelivered: o aparelho não entregou o arquivo (ver ItemError.NotDelivered).
+        void AddError(Item source, string destPath, string message, bool accessDenied, string top = null, bool fileOnly = false,
+                      ErrorRetry retry = ErrorRetry.Root, JournalEntry copy = null, bool notDelivered = false)
         {
             var err = new ItemError
             {
                 Source = source, DestPath = destPath, Message = message, AccessDenied = accessDenied && _elevatable,
-                Retry = retry, FileOnly = fileOnly, Top = top, Copy = copy
+                Retry = retry, FileOnly = fileOnly, Top = top, Copy = copy, NotDelivered = notDelivered
             };
             lock (_sync)
             {
                 _errors.Add(err);
                 if (source != null && _settled != null) _settled.Add(DecidedKey(source.Path, destPath));
             }
-            return err;
         }
 
         static bool IsDiskFull(Exception ex)

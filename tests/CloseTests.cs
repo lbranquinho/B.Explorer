@@ -174,6 +174,15 @@ namespace B.Explorer.Tests
         }
 
         // Um trabalho terminado com conflito não está ativo: conta como pendência, não segura o processo.
+        // Terminado só com arquivos que o aparelho não entregou (sem erro de cópia): ainda é pendência, para a lista
+        // deles não sumir sem aviso ao fechar.
+        public static void Close_FinishedWithNotDelivered_IsUndecided()
+        {
+            T.True(CloseRules.IsUndecided(new JobProgress { State = JobState.Finished, NotDelivered = 18 }), "não entregues: pendência");
+            T.True(!CloseRules.IsUndecided(new JobProgress { State = JobState.Finished }), "sem nada: não é");
+            T.True(!CloseRules.IsUndecided(new JobProgress { State = JobState.Running, NotDelivered = 1 }), "rodando: não é pendência");
+        }
+
         public static void Close_FinishedWithConflict_IsUndecidedNotActive()
         {
             MemLocation m = QuMem();

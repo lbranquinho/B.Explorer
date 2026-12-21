@@ -224,7 +224,7 @@ namespace B.Explorer.Core
         internal static long Done(JobKind kind, JobProgress p)
         {
             if (kind == JobKind.Copy) return p.Copied;
-            long left = p.FilesDone - p.Identical - p.Conflicts - p.Errors;
+            long left = p.FilesDone - p.Identical - p.Conflicts - p.Errors - p.NotDelivered;
             return Math.Max(p.Copied, Math.Max(0, left));
         }
 
